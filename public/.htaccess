@@ -1,3 +1,13 @@
+# Temporary maintenance. Remove this block to restore public access.
+ErrorDocument 503 "<html lang='vi'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>KEVIN &#272;&#7846;U TO</title></head><body style='font-family:system-ui,sans-serif;max-width:40rem;margin:12vh auto;padding:0 1.5rem'><main><p>KEVIN &#272;&#7846;U TO</p><h1>Website t&#7841;m ng&#7915;ng ho&#7841;t &#273;&#7897;ng</h1><p>C&#7843;m &#417;n b&#7841;n &#273;&#227; gh&#233; th&#259;m.</p></main></body></html>"
+
+<IfModule mod_headers.c>
+  Header always set Cache-Control "no-store"
+</IfModule>
+
+RewriteEngine On
+RewriteRule ^ - [R=503,L]
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
