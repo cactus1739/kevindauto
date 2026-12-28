@@ -27,7 +27,7 @@ function product(code: number): Product {
     name,
     category,
     series,
-    price: 25000,
+    price: 30000,
     material: 'Resin 3D cao cap',
     rating: 5,
     reviews: 20 + (code % 30),
