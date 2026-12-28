@@ -1,6 +1,6 @@
 // Rà soát thủ công: chủ shop nhập các mã cần tiếp tục ẩn.
 // Các mã từ 3000 đến mốc rà soát, ngoài danh sách ẩn cộng dồn, được khôi phục.
-export const reviewedThroughCode = 3280
+export const reviewedThroughCode = 3420
 export const manuallyHiddenProductCodes = new Set<number>([
   3009, 3014, 3016, 3017, 3024, 3027, 3032, 3043, 3049,
   3053, 3054, 3055, 3056, 3057,
@@ -16,4 +16,6 @@ export const manuallyHiddenProductCodes = new Set<number>([
   3221, 3223, 3225, 3229, 3230, 3233, 3234, 3235, 3236, 3240,
   3241, 3242, 3243, 3244, 3245, 3246, 3247, 3248, 3249, 3254, 3255, 3257,
   3266, 3267, 3280,
+  3283, 3291, 3305, 3311, 3343, 3357, 3358, 3359, 3362, 3363, 3366,
+  3373, 3376, 3378, 3380, 3384, 3387, 3390, 3415, 3416, 3417, 3420,
 ])

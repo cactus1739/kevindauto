@@ -3,6 +3,7 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { setTimeout } from 'node:timers/promises'
 import { Client } from 'basic-ftp'
+import { Writable } from 'node:stream'
 
 const directory = '/domains/kevindauto.com/public_html'
 const { FTP_SERVER: host, FTP_USERNAME: user, FTP_PASSWORD: password } = process.env
@@ -21,10 +22,16 @@ async function connect() {
 }
 
 async function upload(local, remote) {
+  const expected = await readFile(local)
   for (let attempt = 1; attempt <= 4; attempt++) {
     try {
       if (!client || client.closed) await connect()
       await client.uploadFrom(local, remote)
+      const chunks = []
+      await client.downloadTo(new Writable({
+        write(chunk, _encoding, done) { chunks.push(chunk); done() },
+      }), remote)
+      if (!Buffer.concat(chunks).equals(expected)) throw new Error(`Remote file verification failed: ${local}`)
       console.log(`Uploaded ${local}`)
       return
     } catch (error) {
@@ -38,9 +45,30 @@ async function upload(local, remote) {
 }
 
 try {
-  for (const entry of (await readdir('dist/assets', { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+  await connect()
+  await client.ensureDir(`${directory}/assets`)
+  const assets = (await readdir('dist/assets', { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))
+  for (const entry of assets) {
     if (!entry.isFile()) throw new Error('Unexpected nested asset directory; use the full deployment.')
     await upload(`dist/assets/${entry.name}`, `${directory}/assets/${entry.name}`)
+  }
+  // Confirm that hosting serves the files as uploaded before publishing HTML that uses them.
+  await setTimeout(10000)
+  for (const entry of assets) {
+    const expected = await readFile(`dist/assets/${entry.name}`)
+    let available = false
+    for (let attempt = 1; attempt <= 8; attempt++) {
+      const response = await fetch(`https://kevindauto.com/assets/${entry.name}?verify=${Date.now()}`, {
+        headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(20000),
+      })
+      if (response.ok && Buffer.from(await response.arrayBuffer()).equals(expected)) {
+        available = true
+        break
+      }
+      console.log(`Waiting for public asset ${entry.name} (${attempt}/8).`)
+      await setTimeout(5000)
+    }
+    if (!available) throw new Error(`Public asset not ready; index was not published: ${entry.name}`)
   }
   await upload('dist/index.html', `${directory}/index.html`)
 } finally {
