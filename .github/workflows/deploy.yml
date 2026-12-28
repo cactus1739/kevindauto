@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout mã nguồn
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - name: Cài đặt Node.js
         uses: actions/setup-node@v4
@@ -32,7 +34,28 @@ jobs:
       - name: Build production
         run: npm run build
 
+      - name: Check whether only the manual review changed
+        id: scope
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process'
+          import { appendFileSync } from 'node:fs'
+          const files = execFileSync('git', ['diff', '--name-only', 'HEAD^', 'HEAD'], { encoding: 'utf8' }).trim().split('\n')
+          const allowed = new Set(['src/data/manualProductReview.ts', 'scripts/deploy-manual-review.mjs', '.github/workflows/deploy.yml'])
+          const reviewOnly = files.includes('src/data/manualProductReview.ts') && files.every(file => allowed.has(file))
+          appendFileSync(process.env.GITHUB_OUTPUT, `manual_review=${reviewOnly}\n`)
+          NODE
+
+      - name: Deploy manual product review
+        if: steps.scope.outputs.manual_review == 'true'
+        run: node scripts/deploy-manual-review.mjs
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+
       - name: Deploy lên Hostinger (FTP)
+        if: steps.scope.outputs.manual_review != 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
