@@ -7,6 +7,7 @@ import { importedProducts } from './importedProducts'
 import { productNameOverrides } from './productNameOverrides'
 import { adminOverrides } from './adminOverrides'
 import { checkedProductCodes } from './checkedProductCodes'
+import { reviewedThroughCode, manuallyHiddenProductCodes } from './manualProductReview'
 
 
 export type Accent = 'brand' | 'cyan' | 'gold' | 'violet'
@@ -3503,8 +3504,11 @@ function applyAdminOverrides(items: Product[]): Product[] {
 
 // Giữ dữ liệu gốc để đối chiếu và khôi phục; chỉ xuất các mã đủ điều kiện ra website.
 export const allProducts: Product[] = applyAdminOverrides(mergedProducts)
-export const products: Product[] = allProducts.filter(
-  (product) => Number(product.code) < 3000 || checkedProductCodes.has(Number(product.code)),
-)
+export const products: Product[] = allProducts.filter((product) => {
+  const code = Number(product.code)
+  if (code < 3000) return true
+  if (manuallyHiddenProductCodes.has(code)) return false
+  return code <= reviewedThroughCode || checkedProductCodes.has(code)
+})
 
 export const productsById = Object.fromEntries(products.map((p) => [p.id, p]))

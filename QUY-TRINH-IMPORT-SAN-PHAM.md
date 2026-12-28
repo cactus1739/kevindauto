@@ -25,6 +25,8 @@ Khong dat anh moi vao cac thu muc so dang co trong `import/`. Day la anh nguon c
 - San pham moi hien thi truoc san pham cu.
 - Tu ma 3000 tro len: chi hien thi san pham co dau tick tren anh (tick xanh hoac tick xam trong anh den trang).
   Doi chieu anh va them ma duoc duyet vao `src/data/checkedProductCodes.ts` truoc khi dang.
+- Ra soat thu cong trong `src/data/manualProductReview.ts`: cong don cac ma chu shop yeu cau tiep tuc an,
+  nang moc ra soat den ma lon nhat da nhap; khoi phuc cac ma tu 3000 den moc nay khong nam trong danh sach an.
 - Neu hinh anh khong du ro de xac dinh mot thong tin, Codex se dung mo ta trung tinh,
   khong tu gan thuong hieu hoac nhan vat co ban quyen.
 
