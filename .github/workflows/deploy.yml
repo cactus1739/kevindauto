@@ -32,6 +32,13 @@ jobs:
       - name: Build production
         run: npm run build
 
+      - name: Restore public access to the verified domain directory
+        run: node scripts/resume-public-website.mjs
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+
       - name: Deploy lên Hostinger (FTP)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -42,13 +49,12 @@ jobs:
           port: 21
           timeout: 300000
           local-dir: ./dist/
-          server-dir: /public_html/
+          server-dir: /domains/kevindauto.com/public_html/
+          # Preserve the domain configuration; the verified restore step removes only maintenance.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            .htaccess
           # Xoá file cũ không còn trong dist (giữ web sạch). Bỏ nếu không muốn.
           dangerous-clean-slate: false
-
-      - name: Restore public access to the verified domain directory
-        run: node scripts/resume-public-website.mjs
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Star, ShieldCheck, Truck, Sparkles, ArrowRight, ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { site } from '../data/site'
+import NewYearBanner from './NewYearBanner'
 
 // Ảnh banner riêng, KHÔNG lấy từ ảnh sản phẩm — đặt file vào public/banners/,
 // kích thước & tỷ lệ chuẩn: xem ghi chú cuối file.
@@ -57,6 +58,8 @@ export default function Hero() {
           maskImage: 'radial-gradient(circle at 50% 30%, #000, transparent 75%)',
         }}
       />
+
+      <NewYearBanner />
 
       <div className="container-x relative grid min-w-0 grid-cols-[minmax(0,1fr)] items-center gap-12 pb-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-8 lg:pb-28">
         {/* Cột nội dung */}

@@ -1,4 +1,6 @@
 import { Readable, Writable } from 'node:stream'
+import { isIP } from 'node:net'
+import { lookup, reverse } from 'node:dns/promises'
 import { Client } from 'basic-ftp'
 
 const domainDirectory = '/domains/kevindauto.com/public_html'
@@ -19,11 +21,21 @@ async function download(path) {
 }
 
 try {
+  const host = process.env.FTP_SERVER
+  let servername = host
+  if (isIP(host ?? '')) {
+    const names = await reverse(host)
+    servername = names.find((name) => /^[a-z0-9-]+\.hstgr\.io$/i.test(name))
+    if (!servername) throw new Error('No verified Hostinger TLS hostname was found for the FTP server.')
+    const addresses = await lookup(servername, { all: true })
+    if (!addresses.some(({ address }) => address === host)) throw new Error('The FTP TLS hostname does not resolve to the configured server.')
+  }
   await ftp.access({
-    host: process.env.FTP_SERVER,
+    host,
     user: process.env.FTP_USERNAME,
     password: process.env.FTP_PASSWORD,
     secure: true,
+    secureOptions: { servername },
   })
   remoteIndex = await download(`${domainDirectory}/index.html`)
   if (!remoteIndex.toString('utf8').includes('<div id="root">')) {
