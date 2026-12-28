@@ -19,7 +19,7 @@ export default function ContactCTA() {
                   Nhắn tin ngay — <span className="text-gradient">chốt đơn trong 5 phút</span>
                 </h2>
                 <p className="mt-4 max-w-md text-base text-slate-300">
-                  Đội ngũ KEVIN ĐẦU TO luôn sẵn sàng tư vấn mẫu phù hợp, báo giá &amp; phí ship, giữ hàng và
+                  Đội ngũ KevinStudio luôn sẵn sàng tư vấn mẫu phù hợp, báo giá &amp; phí ship, giữ hàng và
                   chốt đơn nhanh gọn qua Zalo hoặc Messenger.
                 </p>
 

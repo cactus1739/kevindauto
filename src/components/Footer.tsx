@@ -100,7 +100,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-sm text-slate-500 sm:flex-row">
-          <p>© {year} KEVIN ĐẦU TO. Bảo lưu mọi quyền.</p>
+          <p>© {year} KevinStudio. Bảo lưu mọi quyền.</p>
           {visitorCount !== null && (
             <p className="inline-flex items-center gap-2" aria-label={`${visitorCount.toLocaleString('vi-VN')} lượt ghé thăm`}>
               <Users className="h-4 w-4 text-brand-300" />
@@ -110,7 +110,7 @@ export default function Footer() {
             </p>
           )}
           <p>
-            Thiết kế &amp; phát triển bởi <span className="font-semibold text-slate-300">KEVIN ĐẦU TO Team</span>
+            Thiết kế &amp; phát triển bởi <span className="font-semibold text-slate-300">KevinStudio Team</span>
           </p>
         </div>
       </div>

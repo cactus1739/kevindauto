@@ -1,6 +1,6 @@
-# KEVIN ĐẦU TO — Website Mô Hình Đồ Chơi Cao Cấp
+# KevinStudio — Website Mô Hình Đồ Chơi Cao Cấp
 
-Website thương hiệu cho cửa hàng mô hình & figure cao cấp **KEVIN ĐẦU TO**.
+Website thương hiệu cho cửa hàng mô hình & figure cao cấp **KevinStudio**.
 Trưng bày sản phẩm (Gunpla, action figure, mô hình anime, xe die-cast, limited edition) +
 đặt hàng nhanh qua **Zalo / Messenger / Hotline**.
 
@@ -58,10 +58,10 @@ npm run preview  # xem thử bản build production
 ```bash
 git init
 git add .
-git commit -m "Khởi tạo website KEVIN ĐẦU TO"
+git commit -m "Khởi tạo website KevinStudio"
 git branch -M main
 # Tạo repo trống trên github.com rồi thay URL bên dưới:
-git remote add origin https://github.com/<tai-khoan>/kevin-dau-to.git
+git remote add origin https://github.com/<tai-khoan>/kevinstudio.git
 git push -u origin main
 ```
 
@@ -130,4 +130,4 @@ git push        # → tự động build & deploy
 - Giỏ hàng/thanh toán online **không** có theo yêu cầu — khách đặt qua Zalo/Messenger/Hotline.
 - Muốn nâng cấp lên bán hàng đầy đủ (giỏ hàng, thanh toán) sau này: cân nhắc dùng VPS Hostinger + Next.js.
 
-© KEVIN ĐẦU TO
+© KevinStudio

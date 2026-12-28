@@ -106,7 +106,7 @@ export default function ProductImage({ accent, category, series, image, name, fi
 
       {/* Watermark thương hiệu */}
       <span className="absolute right-3 top-3 z-10 font-display text-[10px] font-bold tracking-wider text-white/40">
-        KEVIN ĐẦU TO
+        KevinStudio
       </span>
     </div>
   )

@@ -1,5 +1,5 @@
 // ============================================================================
-//  DỮ LIỆU SẢN PHẨM — Mô hình người (figure) & phụ kiện KEVIN ĐẦU TO
+//  DỮ LIỆU SẢN PHẨM — Mô hình người (figure) & phụ kiện KevinStudio
 //  Ảnh nằm ở /public/products/sp-<mã>.webp (cắt từ catalog gốc).
 //  Giá đang để đồng giá 25.000₫ — chỉnh tay lại trong từng dòng nếu cần.
 // ============================================================================

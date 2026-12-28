@@ -3,10 +3,10 @@ interface Props {
   showText?: boolean
 }
 
-/** Logo thương hiệu KEVIN ĐẦU TO */
+/** Logo thương hiệu KevinStudio */
 export default function Logo({ className = '', showText = true }: Props) {
   return (
-    <a href="#home" className={`group inline-flex items-center gap-2.5 ${className}`} aria-label="KEVIN ĐẦU TO — về đầu trang">
+    <a href="#home" className={`group inline-flex items-center gap-2.5 ${className}`} aria-label="KevinStudio — về đầu trang">
       <span className="relative grid h-10 w-10 place-items-center">
         <svg viewBox="0 0 48 48" className="h-10 w-10" aria-hidden="true">
           <defs>
@@ -33,7 +33,7 @@ export default function Logo({ className = '', showText = true }: Props) {
       {showText && (
         <span className="flex flex-col leading-none">
           <span className="font-display text-base font-extrabold tracking-tight text-white">
-            KEVIN <span className="text-gradient">ĐẦU TO</span>
+            Kevin<span className="text-gradient">Studio</span>
           </span>
           <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-400">
             3D Resin model figure store

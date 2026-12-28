@@ -70,7 +70,7 @@ function pdfFileName() {
     String(date.getMonth() + 1).padStart(2, '0'),
     String(date.getDate()).padStart(2, '0'),
   ].join('-')
-  return `Kevin-Dau-To-Bao-Gia-${stamp}.pdf`
+  return `KevinStudio-Bao-Gia-${stamp}.pdf`
 }
 
 export async function downloadQuotePdf(quote: QuoteItem[]) {

@@ -1,9 +1,9 @@
 {
-  "name": "kevin-dau-to",
+  "name": "kevinstudio",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Website thương hiệu mô hình đồ chơi cao cấp KEVIN ĐẦU TO",
+  "description": "Website thương hiệu mô hình đồ chơi cao cấp KevinStudio",
   "scripts": {
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",

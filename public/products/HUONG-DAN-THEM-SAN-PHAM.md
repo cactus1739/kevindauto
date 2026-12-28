@@ -1,4 +1,4 @@
-# 📸 Hướng dẫn thêm sản phẩm mới (cho KEVIN ĐẦU TO)
+# 📸 Hướng dẫn thêm sản phẩm mới (cho KevinStudio)
 
 Quy trình của bạn rất đơn giản — **chỉ cần làm 2 việc**, phần còn lại để Claude lo:
 

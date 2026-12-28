@@ -54,7 +54,7 @@ export default function WhyUs() {
         <SectionHeading
           label="Vì sao chọn chúng tôi"
           title={<>Cam kết không hài lòng hoàn tiền</>}
-          description="Không chỉ bán hàng — KEVIN ĐẦU TO đồng hành cùng bạn trong cả hành trình đam mê tô màu figure và làm diorama."
+          description="Không chỉ bán hàng — KevinStudio đồng hành cùng bạn trong cả hành trình đam mê tô màu figure và làm diorama."
         />
 
         <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

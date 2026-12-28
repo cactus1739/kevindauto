@@ -52,7 +52,7 @@ on conflict (product_id) do update set
   tags = excluded.tags,
   updated_at = now();`)
 
-const body = `-- Du lieu san pham KEVIN DAU TO cho bang tim kiem hinh anh.
+const body = `-- Du lieu san pham KevinStudio cho bang tim kiem hinh anh.
 -- Chay sau file product-image-search.sql.
 -- Cot embedding de null o buoc nay; buoc sau moi tao vector hinh anh.
 

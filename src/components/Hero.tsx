@@ -90,7 +90,7 @@ export default function Hero() {
             transition={{ duration: 0.6, delay: 0.12 }}
             className="mt-5 max-w-xl text-base text-slate-300 sm:text-lg"
           >
-            <span className="font-semibold text-white">KEVIN ĐẦU TO</span> — thế giới phôi chưa sơn figure người &amp;
+            <span className="font-semibold text-white">KevinStudio</span> — thế giới phôi chưa sơn figure người &amp;
             phụ kiện diorama cao cấp. Hàng thật, chi tiết thật, đặt nhanh qua Zalo &amp; Messenger.
           </motion.p>
 

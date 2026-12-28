@@ -87,7 +87,7 @@ export default function GalleryPage() {
             <ArrowLeft className="h-5 w-5" />
           </a>
           <a href="/" className="hidden shrink-0 font-display text-sm font-extrabold tracking-tight sm:block">
-            KEVIN <span className="text-brand-500">ĐẦU TO</span>
+            Kevin<span className="text-brand-500">Studio</span>
           </a>
           <label className="relative mx-auto block w-full max-w-2xl">
             <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />

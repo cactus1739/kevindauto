@@ -17,8 +17,8 @@ export default function NewYearBanner() {
         </picture>
         <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-[#080e25]/10 via-transparent to-[#080e25]/90 sm:bg-gradient-to-r sm:from-[#080e25]/20 sm:via-transparent sm:to-transparent" />
         <div className="relative flex min-h-[520px] flex-col items-start justify-end px-6 pb-8 pt-52 sm:min-h-[300px] sm:max-w-[49%] sm:justify-center sm:px-8 sm:py-8 lg:min-h-[360px] lg:px-12">
-          <p className="mb-3 inline-flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.24em] text-amber-200 sm:text-xs">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> KEVIN ĐẦU TO · Hello 2027
+          <p className="mb-3 inline-flex items-center gap-2 text-[10px] font-semibold tracking-[0.24em] text-amber-200 sm:text-xs">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> KevinStudio · Hello 2027
           </p>
           <h2 id="new-year-title" className="font-display text-[2rem] font-extrabold leading-[1.12] tracking-tight text-white sm:text-3xl lg:text-[2.6rem]">
             Chúc mừng<br />

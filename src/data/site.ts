@@ -4,7 +4,7 @@
 // ============================================================================
 
 export const site = {
-  brand: 'KEVIN ĐẦU TO',
+  brand: 'KevinStudio',
   tagline: 'Phôi chưa sơn figure người & phụ kiện diorama cao cấp',
   slogan: 'Hàng thật, chi tiết thật, đặt nhanh qua Zalo & Messenger',
 
