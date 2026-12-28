@@ -46,8 +46,8 @@ jobs:
           # Xoá file cũ không còn trong dist (giữ web sạch). Bỏ nếu không muốn.
           dangerous-clean-slate: false
 
-      - name: Apply maintenance to the verified domain directory
-        run: node scripts/pause-public-website.mjs
+      - name: Restore public access to the verified domain directory
+        run: node scripts/resume-public-website.mjs
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
