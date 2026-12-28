@@ -23,6 +23,8 @@ Khong dat anh moi vao cac thu muc so dang co trong `import/`. Day la anh nguon c
 - Chat lieu: Resin 3D cao cap.
 - Trang thai: Con hang.
 - San pham moi hien thi truoc san pham cu.
+- Tu ma 3000 tro len: chi hien thi san pham co dau tick tren anh (tick xanh hoac tick xam trong anh den trang).
+  Doi chieu anh va them ma duoc duyet vao `src/data/checkedProductCodes.ts` truoc khi dang.
 - Neu hinh anh khong du ro de xac dinh mot thong tin, Codex se dung mo ta trung tinh,
   khong tu gan thuong hieu hoac nhan vat co ban quyen.
 
