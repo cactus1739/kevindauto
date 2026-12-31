@@ -33,6 +33,6 @@ Sản phẩm online lưu trong custom-products.json ngoài public_html; ảnh tr
 
 ## Bộ ảnh và ảnh đại diện
 
-Trong form tạo hoặc sửa sản phẩm, bấm Tải thêm ảnh và chọn nhiều file cùng lúc. Mỗi sản phẩm tối đa 12 ảnh; JPG/PNG/WebP, tối đa 6 MB mỗi ảnh. Bấm Chọn đại diện dưới ảnh mong muốn. Có thể gỡ ảnh hoặc hủy thay đổi bộ ảnh trước khi lưu.
+Trong form tạo hoặc sửa sản phẩm, bấm Tải thêm ảnh và chọn nhiều file cùng lúc. Mỗi sản phẩm tối đa 12 ảnh; JPG/PNG/WebP, tối đa 6 MB mỗi ảnh. Bấm Chọn đại diện dưới ảnh mong muốn. Kéo biểu tượng cạnh số thứ tự để sắp xếp ảnh; có thể dùng nút mũi tên hoặc phím mũi tên khi chọn tay nắm. Thứ tự bộ ảnh được lưu độc lập với ảnh đại diện. Có thể gỡ ảnh hoặc hủy thay đổi bộ ảnh trước khi lưu.
 
 Bấm Lưu thay đổi (hoặc Tạo sản phẩm) để áp dụng. Ảnh đại diện dùng ở danh mục, đầu trang chi tiết và báo giá. Ảnh còn lại vẫn xem được trong cửa sổ chi tiết. Gỡ ảnh chỉ loại khỏi bộ ảnh, không xóa file gốc trên hosting.

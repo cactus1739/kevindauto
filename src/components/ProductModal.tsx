@@ -11,7 +11,7 @@ export default function ProductModal() {
   const { activeProduct, closeProduct, toggleQuote, inQuote } = useUI()
   const [selectedImage, setSelectedImage] = useState(0)
   const galleryImages = activeProduct
-    ? (Array.from(new Set([activeProduct.image, ...(activeProduct.images ?? [])].filter(Boolean))) as string[])
+    ? (Array.from(new Set([...(activeProduct.images ?? []), activeProduct.image].filter(Boolean))) as string[])
     : []
   const currentImage = galleryImages[selectedImage] ?? activeProduct?.image
 
@@ -28,8 +28,8 @@ export default function ProductModal() {
   }, [activeProduct, closeProduct])
 
   useEffect(() => {
-    setSelectedImage(0)
-  }, [activeProduct?.id])
+    setSelectedImage(Math.max(0, galleryImages.indexOf(activeProduct?.image ?? '')))
+  }, [activeProduct?.id, activeProduct?.image])
 
   return (
     <AnimatePresence>

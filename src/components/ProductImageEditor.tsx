@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Loader2, Star, Upload, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, GripVertical, Loader2, Star, Upload, X } from 'lucide-react'
 
 interface Props {
   image?: string
@@ -12,7 +12,7 @@ interface Props {
   onChange: (image: string, images: string[]) => void
   onUploadingChange: (uploading: boolean) => void
 }
-const uniqueImages = (image?: string, images: string[] = []) => [...new Set([image, ...images].filter((value): value is string => Boolean(value)))]
+const uniqueImages = (image?: string, images: string[] = []) => [...new Set([...images, image].filter((value): value is string => Boolean(value)))]
 const MAX_IMAGES = 12
 
 export default function ProductImageEditor({ image, images = [], originalImage, originalImages = [], csrf, isLocal, disabled, onChange, onUploadingChange }: Props) {
@@ -21,10 +21,26 @@ export default function ProductImageEditor({ image, images = [], originalImage, 
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState('')
   const [error, setError] = useState('')
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [dropTarget, setDropTarget] = useState<string | null>(null)
+  const dragTarget = useRef<string | null>(null)
+  const [announcement, setAnnouncement] = useState('')
   const pictures = uniqueImages(image, images)
   const original = uniqueImages(originalImage, originalImages)
   const changed = image !== originalImage || JSON.stringify(pictures) !== JSON.stringify(original)
   useEffect(() => () => { controller.current?.abort() }, [])
+
+  const move = (source: string, target: string) => {
+    if (disabled || uploading || source === target) return
+    const from = pictures.indexOf(source), to = pictures.indexOf(target)
+    if (from < 0 || to < 0) return
+    const next = [...pictures]
+    next.splice(from, 1)
+    next.splice(to, 0, source)
+    onChange(image || next[0], next)
+    setAnnouncement(`Đã chuyển ảnh ${from + 1} đến vị trí ${to + 1}. Bấm lưu để áp dụng.`)
+  }
+  const resetDrag = () => { setDragging(null); setDropTarget(null); dragTarget.current = null }
 
   const upload = async (files: File[]) => {
     if (!files.length) return
@@ -65,9 +81,44 @@ export default function ProductImageEditor({ image, images = [], originalImage, 
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" disabled={disabled || uploading} onChange={event => void upload(Array.from(event.target.files ?? []))} />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {pictures.map((url, index) => (
-          <div key={url} className={`overflow-hidden rounded-xl border ${url === image ? 'border-cyan2-400' : 'border-white/15'}`}>
-            <img src={url} alt={`Ảnh sản phẩm ${index + 1}`} className="aspect-square w-full bg-white/5 object-contain" />
-            <button type="button" disabled={disabled || uploading || url === image} aria-pressed={url === image} onClick={() => onChange(url, [url, ...pictures.filter(item => item !== url)])} className="flex w-full items-center justify-center gap-1 px-1 py-2 text-xs font-semibold disabled:opacity-70">
+          <div key={url} data-gallery-image={url} className={`overflow-hidden rounded-xl border ${dropTarget === url && dragging !== url ? 'ring-2 ring-brand-400 border-brand-400' : url === image ? 'border-cyan2-400' : 'border-white/15'} ${dragging === url ? 'opacity-50' : ''}`}>
+            <div className="flex items-center justify-between gap-1 border-b border-white/10 px-1 py-1">
+              <button type="button" disabled={disabled || uploading || pictures.length < 2}
+                aria-label={`Kéo để sắp xếp ảnh ${index + 1}`} title="Kéo thả để đổi vị trí; hoặc dùng phím mũi tên"
+                className="flex touch-none select-none items-center gap-1 rounded p-2 text-xs text-slate-300 cursor-grab active:cursor-grabbing disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-brand-400"
+                onPointerDown={event => {
+                  if (event.button !== 0 || disabled || uploading) return
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                  setDragging(url); setDropTarget(url); dragTarget.current = url
+                }}
+                onPointerMove={event => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+                  const card = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-gallery-image]')
+                  const target = card?.getAttribute('data-gallery-image') ?? null
+                  dragTarget.current = target && pictures.includes(target) ? target : null
+                  setDropTarget(dragTarget.current)
+                }}
+                onPointerUp={event => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+                  const target = dragTarget.current
+                  resetDrag()
+                  event.currentTarget.releasePointerCapture(event.pointerId)
+                  if (target) move(url, target)
+                }}
+                onPointerCancel={resetDrag} onLostPointerCapture={resetDrag}
+                onKeyDown={event => {
+                  const step = ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : 0
+                  if (!step) return
+                  event.preventDefault()
+                  if (pictures[index + step]) move(url, pictures[index + step])
+                }}><GripVertical className="h-4 w-4" />{index + 1}</button>
+              <div className="flex">
+                <button type="button" disabled={disabled || uploading || index === 0} aria-label={`Chuyển ảnh ${index + 1} lên trước`} onClick={() => move(url, pictures[index - 1])} className="rounded p-2 hover:bg-white/10 disabled:opacity-25"><ArrowLeft className="h-3.5 w-3.5" /></button>
+                <button type="button" disabled={disabled || uploading || index === pictures.length - 1} aria-label={`Chuyển ảnh ${index + 1} ra sau`} onClick={() => move(url, pictures[index + 1])} className="rounded p-2 hover:bg-white/10 disabled:opacity-25"><ArrowRight className="h-3.5 w-3.5" /></button>
+              </div>
+            </div>
+            <img src={url} alt={`Ảnh sản phẩm ${index + 1}`} draggable={false} className="aspect-square w-full bg-white/5 object-contain" />
+            <button type="button" disabled={disabled || uploading || url === image} aria-pressed={url === image} onClick={() => onChange(url, pictures)} className="flex w-full items-center justify-center gap-1 px-1 py-2 text-xs font-semibold disabled:opacity-70">
               <Star className={`h-3.5 w-3.5 ${url === image ? 'fill-cyan2-400 text-cyan2-400' : ''}`} />{url === image ? 'Ảnh đại diện' : 'Chọn đại diện'}
             </button>
             <button type="button" disabled={disabled || uploading} onClick={() => remove(url)} aria-label={`Gỡ ảnh ${index + 1} khỏi bộ ảnh`} className="flex w-full items-center justify-center gap-1 border-t border-white/10 px-2 py-1.5 text-xs text-slate-400 disabled:opacity-40"><X className="h-3 w-3" />Gỡ ảnh</button>
@@ -78,6 +129,8 @@ export default function ProductImageEditor({ image, images = [], originalImage, 
         <button type="button" disabled={disabled || uploading || pictures.length >= MAX_IMAGES} onClick={() => input.current?.click()} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{uploading ? progress : 'Tải thêm ảnh'}</button>
         {changed && !uploading && <button type="button" disabled={disabled} onClick={() => { onChange(originalImage || original[0] || '', original); setError('') }} className="rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Hủy thay đổi bộ ảnh</button>}
       </div>
+      <p className="text-xs text-slate-400">Kéo biểu tượng cạnh số thứ tự để sắp xếp ảnh, hoặc dùng nút mũi tên. Thứ tự ảnh không làm đổi ảnh đại diện. Bấm lưu sản phẩm để áp dụng.</p>
+      <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
       <p className="text-xs text-slate-400">Chọn nhiều ảnh cùng lúc. JPG/PNG/WebP, tối đa 6 MB mỗi ảnh. Chọn ảnh đại diện rồi lưu sản phẩm để áp dụng.</p>
       <p className="text-xs text-slate-500">Gỡ ảnh chỉ loại khỏi bộ ảnh; file ảnh cũ vẫn được giữ trên máy chủ.</p>
       {!pictures.length && <p className="text-xs text-brand-300">Cần ít nhất một ảnh trước khi lưu sản phẩm.</p>}

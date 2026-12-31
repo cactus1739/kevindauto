@@ -97,7 +97,7 @@ export default function AdminPage() {
     setEditPrice(String(product.price))
     setEditVisible(product.visible)
     setEditImage(product.image || '')
-    setEditImages([...new Set([product.image, ...(product.images ?? [])].filter((image): image is string => Boolean(image)))])
+    setEditImages([...new Set([...(product.images ?? []), product.image].filter((image): image is string => Boolean(image)))])
     setImageUploading(false)
     setSaving('idle')
     setErrorMsg('')
@@ -121,7 +121,7 @@ export default function AdminPage() {
       const res = await fetch(apiUrl('save'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': auth.csrf },
-        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, version: selected.version, ...(editImage !== selected.image || JSON.stringify(editImages) !== JSON.stringify([...new Set([selected.image, ...(selected.images ?? [])].filter(Boolean))]) ? { image: editImage, images: editImages } : {}) }),
+        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, version: selected.version, ...(editImage !== selected.image || JSON.stringify(editImages) !== JSON.stringify([...new Set([...(selected.images ?? []), selected.image].filter(Boolean))]) ? { image: editImage, images: editImages } : {}) }),
       })
       const data = await res.json()
       if (data.ok) {
@@ -129,7 +129,7 @@ export default function AdminPage() {
         const updated: AdminResult = data.product ?? { ...selected, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, image: editImage || selected.image, images: editImages }
         setSelected(updated)
         setEditImage(updated.image || '')
-        setEditImages([...new Set([updated.image, ...(updated.images ?? [])].filter((image): image is string => Boolean(image)))])
+        setEditImages([...new Set([...(updated.images ?? []), updated.image].filter((image): image is string => Boolean(image)))])
         setResults((prev) => prev.map((r) => (r.id === selected.id ? updated : r)))
       } else {
         setSaving('error')

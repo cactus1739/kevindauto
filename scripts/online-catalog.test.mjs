@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { build } from 'esbuild'
+import { productGallery } from './product-gallery.mjs'
 
 test('live visibility updates both customer catalogue and product lookup', async () => {
   const bundle = await build({
@@ -28,7 +29,12 @@ test('live visibility updates both customer catalogue and product lookup', async
   assert.equal(productsById['sp-4433'].image, replacement)
   applyOnlineCatalog({ overrides: { 4433: { image: extraImage, images: [replacement, extraImage] } } })
   assert.equal(productsById['sp-4433'].image, extraImage)
+  assert.deepEqual(productsById['sp-4433'].images, [replacement, extraImage])
+  applyOnlineCatalog({ overrides: { 4433: { image: extraImage, images: [extraImage, replacement] } } })
+  assert.equal(productsById['sp-4433'].image, extraImage)
   assert.deepEqual(productsById['sp-4433'].images, [extraImage, replacement])
+  const localProduct = { image: extraImage, images: [extraImage, replacement] }
+  assert.deepEqual(productGallery({ image: extraImage, images: [replacement, extraImage] }, localProduct), { image: extraImage, images: [replacement, extraImage] })
   applyOnlineCatalog({ overrides: { 4433: { image: extraImage, images: [extraImage] } } })
   assert.deepEqual(productsById['sp-4433'].images, [extraImage])
   applyOnlineCatalog({ overrides: { 4433: { image: replacement, images: [] } } })

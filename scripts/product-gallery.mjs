@@ -13,5 +13,5 @@ export function productGallery(body, current) {
     if (original.includes(url)) continue
     if (!/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(url) || !fs.existsSync(path.join(process.cwd(), 'public/products/uploads', path.basename(url)))) return null
   }
-  return { image, images: [image, ...images.filter(url => url !== image)] }
+  return { image, images }
 }

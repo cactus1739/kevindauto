@@ -3489,7 +3489,7 @@ function applyAdminOverrides(items: Product[]): Product[] {
     const tags = override.tags ?? product.tags
     const price = override.price ?? product.price
     const image = override.image ?? product.image
-    const images = override.images ? [...new Set([image, ...override.images].filter((value): value is string => Boolean(value)))] : override.image && override.image !== product.image ? [override.image, ...(product.images ?? []).filter(item => item !== product.image && item !== override.image)] : product.images
+    const images = override.images ? [...new Set([...override.images, image].filter((value): value is string => Boolean(value)))] : override.image && override.image !== product.image ? [override.image, ...(product.images ?? []).filter(item => item !== product.image && item !== override.image)] : product.images
     const nameChanged = name !== product.name
     const lowerName = name.charAt(0).toLocaleLowerCase('vi') + name.slice(1)
 

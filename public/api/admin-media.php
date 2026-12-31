@@ -19,7 +19,7 @@ function admin_gallery_selection(array $body, ?array $current = null): ?array {
         if (in_array($path, $currentImages, true)) continue;
         if (!preg_match('#^/products/uploads/[a-f0-9]{32}\.webp$#', $path) || !isset($uploads[$path]) || !is_file(admin_upload_directory() . '/' . basename($path))) return null;
     }
-    return ['image' => $image, 'images' => array_values(array_unique(array_merge([$image], $images)))];
+    return ['image' => $image, 'images' => $images];
 }
 
 function admin_upload_image(): void {

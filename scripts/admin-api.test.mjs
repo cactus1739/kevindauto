@@ -163,7 +163,7 @@ test('online admin authentication, validation, persistence and conflict protecti
     const paths = [imageUpload.data.image, secondImage.data.image]
     result = await request('save', { ...galleryProduct, image: paths[1], images: paths })
     assert.equal(result.status, 200)
-    assert.deepEqual(result.data.product.images, [paths[1], paths[0]])
+    assert.deepEqual(result.data.product.images, paths)
     result = await request('save', { ...result.data.product, image: paths[0], images: paths })
     assert.equal(result.status, 200)
     assert.deepEqual(result.data.product.images, paths)
@@ -183,7 +183,16 @@ test('online admin authentication, validation, persistence and conflict protecti
     assert.equal((await request('create', { ...createBody, code: '5002', image: paths[1], images: paths })).status, 201)
     assert.equal((await request('create', { ...createBody, code: '5003', image: paths[1], images: [paths[0]] })).status, 400)
     publicData = await (await fetch(base + '/api/catalog.php')).json()
-    assert.deepEqual(publicData.customProducts.find(p => p.code === '5002').images, [paths[1], paths[0]])
+    assert.deepEqual(publicData.customProducts.find(p => p.code === '5002').images, paths)
+    const reorderProduct = (await request('search&q=5002')).data.results[0]
+    const reordered = [...paths].reverse()
+    const reorderResult = await request('save', { ...reorderProduct, images: reordered })
+    assert.equal(reorderResult.status, 200)
+    assert.equal(reorderResult.data.product.image, paths[1])
+    assert.deepEqual(reorderResult.data.product.images, reordered)
+    assert.equal((await request('save', { ...reorderProduct, images: paths })).status, 409)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.deepEqual(publicData.customProducts.find(p => p.code === '5002').images, reordered)
     assert.equal((await request('logout', {})).status, 200)
     assert.equal((await request('search&q=3400')).status, 401)
     await stop(); await start(); cookie = ''; csrf = ''
@@ -192,9 +201,12 @@ test('online admin authentication, validation, persistence and conflict protecti
     const persisted = (await request('search&q=3400')).data.results[0]
     assert.equal(persisted.price, 45000)
     assert.equal(persisted.visible, false)
-    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 16)
+    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 17)
     assert.equal((await request('search&q=3401')).data.results[0].image, secondImage.data.image)
     assert.equal((await request('search&q=5000')).data.results[0].price, 99000)
+    const persistedGallery = (await request('search&q=5002')).data.results[0]
+    assert.equal(persistedGallery.image, paths[1])
+    assert.deepEqual(persistedGallery.images, reordered)
     assert.equal(Object.keys(JSON.parse(await readFile(path.join(directory, 'custom-products.json'), 'utf8')).products).length, 3)
     await request('logout', {})
     for (let i = 0; i < 5; i++) assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 401)

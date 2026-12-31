@@ -100,7 +100,7 @@ export default function adminPlugin() {
               tags: p.tags,
               price: p.price,
               image: p.image,
-              images: [...new Set([p.image, ...(p.images ?? [])].filter(Boolean))],
+              images: [...new Set([...(p.images ?? []), p.image].filter(Boolean))],
               visible: visibleCodes.has(Number(p.code)),
             }))
             res.end(JSON.stringify({ ok: true, results, maxCode: Math.max(4999, ...mod.allProducts.map(p => Number(p.code))) }))

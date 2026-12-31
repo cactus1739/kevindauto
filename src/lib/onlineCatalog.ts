@@ -60,7 +60,7 @@ export function applyOnlineCatalog(data: { overrides: Record<string, { name?: st
       if (Array.isArray(override.images)) {
         if (override.images.length >= 1 && override.images.length <= 12 && override.images.every(validImage) && validImage(cover) && override.images.includes(cover)) {
           product.image = cover
-          product.images = [cover, ...override.images.filter(image => image !== cover)]
+          product.images = [...new Set(override.images)]
         }
       } else if (validImage(override.image) && override.image !== product.image) {
         product.images = [override.image, ...(product.images ?? []).filter(image => image !== product.image && image !== override.image)]
