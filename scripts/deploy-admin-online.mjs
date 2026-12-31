@@ -10,7 +10,7 @@ const privateRoot = root + '/.kevindauto-admin'
 const { FTP_SERVER: host, FTP_USERNAME: user, FTP_PASSWORD: password, ADMIN_SETUP_HASH: setupHash } = process.env
 if (!host || !user || !password) throw new Error('Missing configured FTP deployment credentials.')
 if (!/^[a-f0-9]{64}$/.test(setupHash || '')) throw new Error('Missing valid setup-code digest.')
-const ftp = new Client(30000)
+const ftp = new Client(60000)
 const audit = { deployedAt: new Date().toISOString(), commit: process.env.GITHUB_SHA, backedUp: [], uploaded: [] }
 const backup = privateRoot + '/deployment-backups/' + new Date().toISOString().replace(/[:.]/g, '-')
 let oldIndex
@@ -56,7 +56,7 @@ async function publicMatches(url, bytes) {
   return false
 }
 try {
-  await connect()
+  await retry(() => connect())
   oldIndex = await download(web + '/index.html')
   if (!oldIndex.toString().includes('<div id="root">')) throw new Error('The hosting directory does not contain the expected website.')
   await ftp.ensureDir(backup)
