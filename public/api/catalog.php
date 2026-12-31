@@ -6,12 +6,15 @@ try {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') admin_reply(['ok' => false], 405);
     $catalog = admin_catalog();
     $store = admin_json('overrides');
-    $visible = array_fill_keys(array_map('strval', $catalog['visibleCodes']), true);
+    $effectiveProducts = admin_products($catalog, $store);
+    $visibleCodes = [];
     $overrides = [];
-    foreach ($store['products'] ?? [] as $code => $product) {
-        if (isset($visible[(string)$code])) $overrides[(string)$code] = array_intersect_key($product, array_flip(['name','category','tags','price']));
+    foreach ($effectiveProducts as $code => $product) {
+        if (!$product['visible']) continue;
+        $visibleCodes[] = (int)$code;
+        if (isset($store['products'][$code])) $overrides[(string)$code] = array_intersect_key($store['products'][$code], array_flip(['name','category','tags','price']));
     }
-    admin_reply(['ok' => true, 'overrides' => (object)$overrides, 'updatedAt' => $store['updatedAt'] ?? null]);
+    admin_reply(['ok' => true, 'overrides' => (object)$overrides, 'visibleCodes' => $visibleCodes, 'updatedAt' => $store['updatedAt'] ?? null]);
 } catch (Throwable $error) {
     error_log('Kevin catalog: ' . $error->getMessage());
     admin_reply(['ok' => false, 'error' => 'Dữ liệu chưa sẵn sàng.'], 503);

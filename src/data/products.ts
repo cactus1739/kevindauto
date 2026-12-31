@@ -3505,6 +3505,8 @@ function applyAdminOverrides(items: Product[]): Product[] {
 // Giữ dữ liệu gốc để đối chiếu và khôi phục; chỉ xuất các mã đủ điều kiện ra website.
 export const allProducts: Product[] = applyAdminOverrides(mergedProducts)
 export const products: Product[] = allProducts.filter((product) => {
+  const explicitVisibility = adminOverrides[String(Number(product.code))]?.visible
+  if (typeof explicitVisibility === 'boolean') return explicitVisibility
   const code = Number(product.code)
   if (code < 3000) return true
   if (manuallyHiddenProductCodes.has(code)) return false

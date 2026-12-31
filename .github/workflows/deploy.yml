@@ -102,7 +102,7 @@ jobs:
           coverage: none
       - run: npm ci
       - name: Test admin authentication and product updates
-        run: node --test scripts/admin-api.test.mjs
+        run: node --test scripts/admin-api.test.mjs scripts/online-catalog.test.mjs
       - name: Build verified catalogue and app
         run: |
           npm run build

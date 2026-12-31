@@ -62,10 +62,12 @@ function admin_catalog(): array {
 
 function admin_products(array $catalog, array $store): array {
     $result = [];
+    $visibleCodes = array_fill_keys(array_map('strval', $catalog['visibleCodes']), true);
     foreach ($catalog['products'] as $product) {
         $code = (string)(int)$product['code'];
         $override = $store['products'][$code] ?? [];
         $product = array_replace($product, $override);
+        $product['visible'] = $override['visible'] ?? isset($visibleCodes[$code]);
         $product['version'] = hash('sha256', json_encode($product, JSON_UNESCAPED_UNICODE));
         $result[$code] = $product;
     }

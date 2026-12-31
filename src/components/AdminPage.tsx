@@ -11,6 +11,7 @@ interface AdminResult {
   tags: string[]
   price: number
   image?: string
+  visible: boolean
   version?: string
 }
 
@@ -48,6 +49,7 @@ export default function AdminPage() {
   const [editCategory, setEditCategory] = useState<Category>('nam')
   const [editTags, setEditTags] = useState('')
   const [editPrice, setEditPrice] = useState('')
+  const [editVisible, setEditVisible] = useState(true)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -85,6 +87,7 @@ export default function AdminPage() {
     setEditCategory(product.category)
     setEditTags(product.tags.join(', '))
     setEditPrice(String(product.price))
+    setEditVisible(product.visible)
     setSaving('idle')
     setErrorMsg('')
   }
@@ -107,12 +110,12 @@ export default function AdminPage() {
       const res = await fetch(apiUrl('save'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': auth.csrf },
-        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, version: selected.version }),
+        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, version: selected.version }),
       })
       const data = await res.json()
       if (data.ok) {
         setSaving('saved')
-        const updated: AdminResult = data.product ?? { ...selected, name: editName.trim(), category: editCategory, tags, price }
+        const updated: AdminResult = data.product ?? { ...selected, name: editName.trim(), category: editCategory, tags, price, visible: editVisible }
         setSelected(updated)
         setResults((prev) => prev.map((r) => (r.id === selected.id ? updated : r)))
       } else {
@@ -255,7 +258,7 @@ export default function AdminPage() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{r.name}</span>
                       <span className="block text-xs text-slate-400">
-                        #{r.code} · {categoryLabel[r.category]}
+                        #{r.code} · {categoryLabel[r.category]} · {r.visible ? 'Đang hiện' : 'Đang ẩn'}
                       </span>
                     </span>
                   </button>
@@ -276,6 +279,24 @@ export default function AdminPage() {
                     )}
                   </span>
                   <p className="mt-2 text-center text-xs text-slate-400">Mã {selected.code}</p>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <p className="mb-2 text-xs font-semibold text-slate-300">Hiển thị trên website</p>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={editVisible}
+                    aria-label="Hiển thị trên website"
+                    onClick={() => { setEditVisible(value => !value); setSaving('idle') }}
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold transition ${editVisible ? 'bg-cyan2-400/15 text-cyan2-400' : 'bg-white/10 text-slate-300'}`}
+                  >
+                    <span>{editVisible ? 'Đang hiện trên website' : 'Đang ẩn trên website'}</span>
+                    <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${editVisible ? 'bg-cyan2-400' : 'bg-slate-600'}`}>
+                      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editVisible ? 'left-5' : 'left-0.5'}`} />
+                    </span>
+                  </button>
+                  <p className="mt-2 text-xs text-slate-400">Trạng thái được áp dụng khi bấm Lưu thay đổi. Sản phẩm ẩn vẫn còn trong trang quản trị.</p>
                 </div>
 
                 <label className="block">

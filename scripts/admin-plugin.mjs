@@ -75,7 +75,8 @@ export default function adminPlugin() {
             const category = (url.searchParams.get('category') || '').trim()
             const mod = await server.ssrLoadModule(freshProductsUrl())
 
-            let list = mod.products
+            const visibleCodes = new Set(mod.products.map((p) => Number(p.code)))
+            let list = mod.allProducts
             if (category) list = list.filter((p) => p.category === category)
 
             if (from !== null && to !== null) {
@@ -96,6 +97,7 @@ export default function adminPlugin() {
               tags: p.tags,
               price: p.price,
               image: p.image,
+              visible: visibleCodes.has(Number(p.code)),
             }))
             res.end(JSON.stringify({ ok: true, results }))
             return
@@ -121,7 +123,12 @@ export default function adminPlugin() {
               return
             }
 
-            saveOverride(code, { name, category, tags, price })
+            const mod = await server.ssrLoadModule(freshProductsUrl())
+            const product = mod.allProducts.find((p) => Number(p.code) === Number(code))
+            if (!product) { res.statusCode = 404; res.end(JSON.stringify({ ok: false, error: 'Không tìm thấy sản phẩm' })); return }
+            if (body.visible !== undefined && typeof body.visible !== 'boolean') { res.statusCode = 400; res.end(JSON.stringify({ ok: false, error: 'Trạng thái hiển thị không hợp lệ' })); return }
+            const visible = body.visible ?? mod.products.some((p) => Number(p.code) === Number(code))
+            saveOverride(code, { name, category, tags, price, visible })
             // adminOverrides.ts bị bỏ qua khỏi watcher (xem vite.config.ts) nên Vite không tự
             // biết file vừa đổi — chỉ báo lại riêng module này để lần đọc kế tiếp lấy dữ liệu
             // mới, KHÔNG dùng invalidateAll() vì nó lan HMR/reload lên cả trang đang mở.

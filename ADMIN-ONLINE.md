@@ -2,7 +2,7 @@
 
 Truy cập `https://kevindauto.com/admin` từ máy tính hoặc điện thoại. Lần đầu, chủ shop dùng mã thiết lập được bàn giao riêng để tự tạo tên đăng nhập và mật khẩu. Mã có hiệu lực 24 giờ, chỉ dùng trước khi tài khoản được tạo. Các lần sau đăng nhập bằng tài khoản đó.
 
-Trang quản trị sửa tên, danh mục, tag và giá. Nút **Lưu thay đổi** trên bản online cập nhật dữ liệu hosting; khách nhận nội dung mới khi tải lại trang. Nếu có người sửa cùng sản phẩm ở máy khác, hệ thống yêu cầu chọn lại sản phẩm thay vì ghi đè một phiên bản cũ.
+Trang quản trị sửa tên, danh mục, tag, giá và trạng thái ẩn/hiện. Nút Hiển thị trên website chỉ có hiệu lực khi bấm Lưu thay đổi; sản phẩm ẩn vẫn còn trong admin. Nút **Lưu thay đổi** trên bản online cập nhật dữ liệu hosting; khách nhận nội dung mới khi tải lại trang. Nếu có người sửa cùng sản phẩm ở máy khác, hệ thống yêu cầu chọn lại sản phẩm thay vì ghi đè một phiên bản cũ.
 
 ## Dữ liệu và bản sao lưu
 

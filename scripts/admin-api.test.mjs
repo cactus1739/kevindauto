@@ -50,6 +50,8 @@ test('online admin authentication, validation, persistence and conflict protecti
     result = await request('search&q=3400')
     assert.equal(result.data.results.length, 1)
     const product = result.data.results[0]
+    assert.equal(product.visible, true)
+    assert.equal((await request('save', { ...product, visible: 'true' })).status, 400)
     assert.equal((await request('save', { ...product, category: 'invalid' })).status, 400)
     assert.equal((await request('save', { ...product, price: -1 })).status, 400)
     result = await request('save', { ...product, name: 'Sản phẩm đã cập nhật', tags: ['F1'], price: 45000 })
@@ -63,13 +65,34 @@ test('online admin authentication, validation, persistence and conflict protecti
     assert.equal((await request('save', { ...hidden, name: 'Sản phẩm đang ẩn' })).status, 200)
     publicData = await (await fetch(base + '/api/catalog.php')).json()
     assert.equal(publicData.overrides['3401'], undefined)
+    assert.deepEqual(publicData.visibleCodes, [3400])
+    let hiddenCurrent = (await request('search&q=3401')).data.results[0]
+    assert.equal(hiddenCurrent.visible, false)
+    result = await request('save', { ...hiddenCurrent, visible: true })
+    assert.equal(result.status, 200)
+    assert.equal(result.data.product.visible, true)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.deepEqual(publicData.visibleCodes, [3400, 3401])
+    assert.equal(publicData.overrides['3401'].name, 'Sản phẩm đang ẩn')
+    const current = (await request('search&q=3400')).data.results[0]
+    result = await request('save', { ...current, visible: false })
+    assert.equal(result.status, 200)
+    assert.equal(result.data.product.visible, false)
+    // An older client saving fields without visibility must retain the hidden state.
+    const { visible: _visible, ...oldClient } = result.data.product
+    assert.equal((await request('save', { ...oldClient, name: 'Tên sau khi ẩn' })).status, 200)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.deepEqual(publicData.visibleCodes, [3401])
+    assert.equal(publicData.overrides['3400'], undefined)
     assert.equal((await request('logout', {})).status, 200)
     assert.equal((await request('search&q=3400')).status, 401)
     await stop(); await start(); cookie = ''; csrf = ''
     await request('status')
     assert.equal((await request('login', { username: 'admin', password: 'test-password-123' })).status, 200)
-    assert.equal((await request('search&q=3400')).data.results[0].price, 45000)
-    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 2)
+    const persisted = (await request('search&q=3400')).data.results[0]
+    assert.equal(persisted.price, 45000)
+    assert.equal(persisted.visible, false)
+    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 5)
     await request('logout', {})
     for (let i = 0; i < 5; i++) assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 401)
     assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 429)

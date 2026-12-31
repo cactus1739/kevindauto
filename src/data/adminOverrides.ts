@@ -9,6 +9,7 @@ export interface AdminOverride {
   category?: Category
   tags?: string[]
   price?: number
+  visible?: boolean
 }
 
 export const adminOverrides: Record<string, AdminOverride> = {
