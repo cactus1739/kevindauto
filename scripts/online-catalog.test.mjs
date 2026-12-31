@@ -16,6 +16,16 @@ test('live visibility updates both customer catalogue and product lookup', async
   applyOnlineCatalog({ overrides: { 4450: { name: 'Thuyền thử hiển thị', price: 55000 } }, visibleCodes: [...baseline, 4450] })
   assert.equal(products.find(product => Number(product.code) === 4450).name, 'Thuyền thử hiển thị')
   assert.equal(productsById['sp-4450'].price, 55000)
+  const galleryProduct = allProducts.find(product => product.code === '4433')
+  const oldCover = galleryProduct.image
+  const extraImage = './products/extra-gallery.webp'
+  galleryProduct.images = [oldCover, extraImage]
+  const replacement = '/products/uploads/' + 'b'.repeat(32) + '.webp'
+  applyOnlineCatalog({ overrides: { 4433: { image: replacement } } })
+  assert.equal(productsById['sp-4433'].image, replacement)
+  assert.deepEqual(productsById['sp-4433'].images, [replacement, extraImage])
+  applyOnlineCatalog({ overrides: { 4433: { image: 'https://untrusted.example/image.jpg' } } })
+  assert.equal(productsById['sp-4433'].image, replacement)
   applyOnlineCatalog({ overrides: {}, visibleCodes: baseline.filter(code => code !== 4433) })
   assert.equal(products.some(product => Number(product.code) === 4450), false)
   assert.equal(products.some(product => Number(product.code) === 4433), false)

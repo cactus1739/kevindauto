@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Plus, Save, Search } fro
 import { categories, categoryLabel, type Category } from '../data/products'
 import AdminAccess from './AdminAccess'
 import AddProductForm from './AddProductForm'
+import ProductImageEditor from './ProductImageEditor'
 
 interface AdminResult {
   id: string
@@ -52,6 +53,8 @@ export default function AdminPage() {
   const [editTags, setEditTags] = useState('')
   const [editPrice, setEditPrice] = useState('')
   const [editVisible, setEditVisible] = useState(true)
+  const [editImage, setEditImage] = useState('')
+  const [imageUploading, setImageUploading] = useState(false)
   const [saving, setSaving] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -91,12 +94,14 @@ export default function AdminPage() {
     setEditTags(product.tags.join(', '))
     setEditPrice(String(product.price))
     setEditVisible(product.visible)
+    setEditImage(product.image || '')
+    setImageUploading(false)
     setSaving('idle')
     setErrorMsg('')
   }
 
   const save = async () => {
-    if (!selected || !editName.trim()) return
+    if (!selected || !editName.trim() || imageUploading) return
     const price = Number(editPrice)
     if (!Number.isFinite(price) || price <= 0) {
       setSaving('error')
@@ -113,13 +118,14 @@ export default function AdminPage() {
       const res = await fetch(apiUrl('save'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': auth.csrf },
-        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, version: selected.version }),
+        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, version: selected.version, ...(editImage && editImage !== selected.image ? { image: editImage } : {}) }),
       })
       const data = await res.json()
       if (data.ok) {
         setSaving('saved')
-        const updated: AdminResult = data.product ?? { ...selected, name: editName.trim(), category: editCategory, tags, price, visible: editVisible }
+        const updated: AdminResult = data.product ?? { ...selected, name: editName.trim(), category: editCategory, tags, price, visible: editVisible, image: editImage || selected.image }
         setSelected(updated)
+        setEditImage(updated.image || '')
         setResults((prev) => prev.map((r) => (r.id === selected.id ? updated : r)))
       } else {
         setSaving('error')
@@ -283,11 +289,7 @@ export default function AdminPage() {
             ) : (
               <div className="flex flex-col gap-4">
                 <div>
-                  <span className="mx-auto block aspect-[3/4] max-h-[294px] w-full max-w-[224px] overflow-hidden rounded-2xl bg-white/10">
-                    {selected.image && (
-                      <img src={selected.image} alt="" className="h-full w-full object-contain" />
-                    )}
-                  </span>
+                  <ProductImageEditor key={selected.id} image={editImage || undefined} originalImage={selected.image} csrf={auth.csrf} isLocal={isDev} disabled={saving === 'saving'} onUploadingChange={setImageUploading} onChange={image => { setEditImage(image); setSaving('idle') }} />
                   <p className="mt-2 text-center text-xs text-slate-400">Mã {selected.code}</p>
                 </div>
 
@@ -360,7 +362,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={save}
-                  disabled={saving === 'saving' || !editName.trim()}
+                  disabled={saving === 'saving' || imageUploading || !editName.trim()}
                   className="btn-primary justify-center disabled:opacity-60"
                 >
                   {saving === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

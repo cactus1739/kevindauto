@@ -126,6 +126,30 @@ test('online admin authentication, validation, persistence and conflict protecti
     assert.equal(publicData.customProducts.find(p => p.code === '5000').name, 'Sản phẩm mới đã sửa')
     assert.equal(publicData.customProducts.find(p => p.code === '5000').price, 99000)
     assert.equal((await request('search&q=5000')).data.maxCode, 5001)
+    const originalPhoto = (await request('search&q=3401')).data.results[0]
+    result = await request('save', { ...originalPhoto, image: imageUpload.data.image })
+    assert.equal(result.status, 200)
+    assert.equal(result.data.product.image, imageUpload.data.image)
+    let history = JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history
+    assert.equal(history.at(-1).beforeImage, originalPhoto.image)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.equal(publicData.overrides['3401'].image, imageUpload.data.image)
+    const secondImage = await upload(png)
+    const firstVersion = result.data.product
+    result = await request('save', { ...firstVersion, image: secondImage.data.image })
+    assert.equal(result.status, 200)
+    assert.equal((await request('save', { ...firstVersion, image: imageUpload.data.image })).status, 409)
+    const { image: _oldImage, ...textOnly } = result.data.product
+    result = await request('save', { ...textOnly, name: 'Đổi tên và giữ ảnh mới' })
+    assert.equal(result.data.product.image, secondImage.data.image)
+    assert.equal((await request('save', { ...result.data.product, image: 'https://untrusted.example/new.jpg' })).status, 400)
+    assert.equal((await request('save', { ...result.data.product, image: '/products/uploads/' + '0'.repeat(32) + '.webp' })).status, 400)
+    assert.equal((await readFile(path.join(uploadDirectory, path.basename(imageUpload.data.image)))).subarray(8, 12).toString(), 'WEBP')
+    const customBeforePhoto = (await request('search&q=5000')).data.results[0]
+    assert.equal((await request('save', { ...customBeforePhoto, image: secondImage.data.image })).status, 200)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.equal(publicData.customProducts.find(p => p.code === '5000').image, secondImage.data.image)
+    assert.equal(publicData.overrides['3401'].image, secondImage.data.image)
     assert.equal((await request('logout', {})).status, 200)
     assert.equal((await request('search&q=3400')).status, 401)
     await stop(); await start(); cookie = ''; csrf = ''
@@ -134,7 +158,8 @@ test('online admin authentication, validation, persistence and conflict protecti
     const persisted = (await request('search&q=3400')).data.results[0]
     assert.equal(persisted.price, 45000)
     assert.equal(persisted.visible, false)
-    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 6)
+    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 10)
+    assert.equal((await request('search&q=3401')).data.results[0].image, secondImage.data.image)
     assert.equal((await request('search&q=5000')).data.results[0].price, 99000)
     assert.equal(Object.keys(JSON.parse(await readFile(path.join(directory, 'custom-products.json'), 'utf8')).products).length, 2)
     await request('logout', {})

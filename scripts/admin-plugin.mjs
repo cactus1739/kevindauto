@@ -130,7 +130,13 @@ export default function adminPlugin() {
             if (!product) { res.statusCode = 404; res.end(JSON.stringify({ ok: false, error: 'Không tìm thấy sản phẩm' })); return }
             if (body.visible !== undefined && typeof body.visible !== 'boolean') { res.statusCode = 400; res.end(JSON.stringify({ ok: false, error: 'Trạng thái hiển thị không hợp lệ' })); return }
             const visible = body.visible ?? mod.products.some((p) => Number(p.code) === Number(code))
-            saveOverride(code, { name, category, tags, price, visible })
+            const previous = (await server.ssrLoadModule('/src/data/adminOverrides.ts?t=' + Date.now())).adminOverrides[code] ?? {}
+            const override = { ...previous, name, category, tags, price, visible }
+            if (body.image !== undefined && body.image !== product.image) {
+              if (typeof body.image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(body.image) || !fs.existsSync(path.join(root, 'public/products/uploads', path.basename(body.image)))) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, error: 'Vui lòng tải ảnh mới hợp lệ trước khi lưu' })); return }
+              override.image = body.image
+            }
+            saveOverride(code, override)
             // adminOverrides.ts bị bỏ qua khỏi watcher (xem vite.config.ts) nên Vite không tự
             // biết file vừa đổi — chỉ báo lại riêng module này để lần đọc kế tiếp lấy dữ liệu
             // mới, KHÔNG dùng invalidateAll() vì nó lan HMR/reload lên cả trang đang mở.

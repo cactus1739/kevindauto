@@ -10,6 +10,7 @@ export interface AdminOverride {
   tags?: string[]
   price?: number
   visible?: boolean
+  image?: string
 }
 
 export const adminOverrides: Record<string, AdminOverride> = {

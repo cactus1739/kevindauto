@@ -30,3 +30,7 @@ Thiết lập và kiểm thử tài khoản phải thực hiện trên giao di�
 Bấm Thêm sản phẩm, nhập mã mới (1–99999), tên, giá, danh mục, tag, mô tả tùy chọn và chọn ảnh JPG/PNG/WebP tối đa 6 MB, 12 megapixel. Ảnh được chuyển sang WebP, cạnh dài tối đa 2000 px. Chọn trạng thái Hiện hoặc Ẩn rồi bấm Tạo sản phẩm. Mã trùng sẽ bị từ chối.
 
 Sản phẩm online lưu trong custom-products.json ngoài public_html; ảnh trong public_html/products/uploads. Deploy giữ nguyên cả hai. Khi chạy local, dữ liệu mới nằm trong src/data/customProducts.json và ảnh trong public/products/uploads.
+
+## Thay ảnh sản phẩm đã có
+
+Chọn sản phẩm, bấm Thay ảnh và chọn ảnh JPG/PNG/WebP tối đa 6 MB. Ảnh được xem trước và chỉ áp dụng sau khi bấm Lưu thay đổi. Có thể bấm Hủy đổi ảnh trước khi lưu. Ảnh cũ không bị xóa; lịch sử lưu ghi lại đường dẫn ảnh trước đó. Ảnh chính trong thẻ sản phẩm, ảnh đầu tiên trong cửa sổ chi tiết và ảnh báo giá cùng cập nhật sang ảnh mới.

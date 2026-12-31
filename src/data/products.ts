@@ -3488,6 +3488,8 @@ function applyAdminOverrides(items: Product[]): Product[] {
     const category = override.category ?? product.category
     const tags = override.tags ?? product.tags
     const price = override.price ?? product.price
+    const image = override.image ?? product.image
+    const images = override.image && override.image !== product.image ? [override.image, ...(product.images ?? []).filter(item => item !== product.image && item !== override.image)] : product.images
     const nameChanged = name !== product.name
     const lowerName = name.charAt(0).toLocaleLowerCase('vi') + name.slice(1)
 
@@ -3497,6 +3499,8 @@ function applyAdminOverrides(items: Product[]): Product[] {
       category,
       tags,
       price,
+      image,
+      images,
       accent: ACCENT[category],
       description: nameChanged
         ? `Mô hình ${lowerName} với tạo hình rõ nét, phù hợp trưng bày và dựng diorama.`

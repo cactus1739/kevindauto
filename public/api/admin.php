@@ -77,20 +77,33 @@ try {
         }
         foreach ($tags as $tag) if (!is_string($tag) || strlen($tag) > 200) admin_reply(['ok' => false, 'error' => 'Tag không hợp lệ.'], 400);
         $override = ['name' => $name, 'category' => $category, 'tags' => array_values(array_filter(array_map('trim', $tags), static fn($tag) => $tag !== '')), 'price' => (float)$price];
-        $conflict = false; $missing = false; $updated = null;
-        admin_update('overrides', static function (array $store) use ($catalog, $code, $body, $override, &$conflict, &$missing, &$updated): array {
+        if (array_key_exists('image', $body) && !is_string($body['image'])) admin_reply(['ok' => false, 'error' => 'Ảnh không hợp lệ.'], 400);
+        $conflict = false; $missing = false; $invalidImage = false; $updated = null;
+        admin_update('overrides', static function (array $store) use ($catalog, $code, $body, $override, &$conflict, &$missing, &$invalidImage, &$updated): array {
             $products = admin_products($catalog, $store);
             if (!isset($products[$code])) { $missing = true; return $store; }
             if (!hash_equals($products[$code]['version'], (string)($body['version'] ?? ''))) { $conflict = true; return $store; }
+            // Keep saved image changes when an older client submits only text fields.
+            $override = array_replace($store['products'][$code] ?? [], $override);
+            if (array_key_exists('image', $body) && $body['image'] !== ($products[$code]['image'] ?? '')) {
+                require_once __DIR__ . '/admin-media.php';
+                $uploads = admin_json('uploads');
+                $image = $body['image'];
+                if (!preg_match('#^/products/uploads/[a-f0-9]{32}\.webp$#', $image) || !isset($uploads[$image]) || !is_file(admin_upload_directory() . '/' . basename($image))) {
+                    $invalidImage = true; return $store;
+                }
+                $override['image'] = $image;
+            }
             // Older clients omit visible: preserve the current visibility instead of resetting it.
             $override['visible'] = $body['visible'] ?? $products[$code]['visible'];
             $store['history'] = array_slice($store['history'] ?? [], -199);
-            $store['history'][] = ['code' => $code, 'before' => $store['products'][$code] ?? null, 'after' => $override, 'at' => gmdate(DATE_ATOM), 'by' => $_SESSION['user']];
+            $store['history'][] = ['code' => $code, 'before' => $store['products'][$code] ?? null, 'beforeImage' => $products[$code]['image'] ?? null, 'after' => $override, 'at' => gmdate(DATE_ATOM), 'by' => $_SESSION['user']];
             $store['products'][$code] = $override;
             $store['updatedAt'] = gmdate(DATE_ATOM);
             $updated = admin_products($catalog, $store)[$code];
             return $store;
         });
+        if ($invalidImage) admin_reply(['ok' => false, 'error' => 'Vui lòng tải ảnh mới hợp lệ lên trước khi lưu.'], 400);
         if ($missing) admin_reply(['ok' => false, 'error' => 'Không tìm thấy sản phẩm.'], 404);
         if ($conflict) admin_reply(['ok' => false, 'error' => 'Sản phẩm đã thay đổi ở máy khác. Hãy chọn lại sản phẩm rồi gộp thay đổi trước khi lưu.'], 409);
         admin_reply(['ok' => true, 'product' => array_intersect_key($updated, array_flip(['id','code','name','category','tags','price','image','visible','version']))]);

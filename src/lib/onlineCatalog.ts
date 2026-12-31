@@ -16,7 +16,7 @@ export async function loadOnlineCatalog(): Promise<void> {
 }
 
 // Apply before loading App so search indexes and category counts use the same live visibility.
-export function applyOnlineCatalog(data: { overrides: Record<string, { name?: string; category?: Category; tags?: string[]; price?: number }>; visibleCodes?: number[]; customProducts?: unknown[] }): void {
+export function applyOnlineCatalog(data: { overrides: Record<string, { name?: string; category?: Category; tags?: string[]; price?: number; image?: string }>; visibleCodes?: number[]; customProducts?: unknown[] }): void {
     const allowedCategories = new Set(categories.map((category) => category.id))
     const accents = { nam: 'cyan', nu: 'brand', giadinh: 'gold', treem: 'brand', caotuoi: 'violet', thethao: 'cyan', dongvat: 'brand', xe: 'gold', phukien: 'violet', duongpho: 'cyan', movie: 'violet', famous: 'gold', cartoon: 'brand' } as const
     for (const raw of Array.isArray(data.customProducts) ? data.customProducts : []) {
@@ -33,6 +33,7 @@ export function applyOnlineCatalog(data: { overrides: Record<string, { name?: st
         rating: typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : 0,
         reviews: typeof item.reviews === 'number' && item.reviews >= 0 ? item.reviews : 0,
         badge: 'Mới', inStock: item.inStock !== false, accent: accents[category], image: item.image,
+        images: Array.isArray(item.images) ? item.images.filter((value): value is string => typeof value === 'string' && /^(?:\.\/|\/)products\//.test(value)) : undefined,
         tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [],
         description: typeof item.description === 'string' ? item.description : '',
         highlights: Array.isArray(item.highlights) ? item.highlights.filter((value): value is string => typeof value === 'string') : [],
@@ -54,6 +55,10 @@ export function applyOnlineCatalog(data: { overrides: Record<string, { name?: st
         product.accent = accents[product.category]
       }
       if (Array.isArray(override.tags) && override.tags.every((tag: unknown) => typeof tag === 'string')) product.tags = override.tags
+      if (typeof override.image === 'string' && /^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(override.image) && override.image !== product.image) {
+        product.images = [override.image, ...(product.images ?? []).filter(image => image !== product.image && image !== override.image)]
+        product.image = override.image
+      }
       if (typeof override.price === 'number' && Number.isFinite(override.price) && override.price > 0) product.price = override.price
     }
     if (Array.isArray(data.visibleCodes) && data.visibleCodes.every((code: unknown) => typeof code === 'number' && Number.isInteger(code))) {

@@ -80,8 +80,11 @@ function admin_products(array $catalog, array $store): array {
         $code = (string)(int)$product['code'];
         $override = $store['products'][$code] ?? [];
         $originalName = $product['name'];
+        $originalImage = $product['image'] ?? null;
+        $originalImages = $product['images'] ?? [];
         $product = array_replace($product, $override);
         if ($product['name'] !== $originalName) $product['description'] = 'Mô hình ' . $product['name'] . ' với tạo hình rõ nét, phù hợp trưng bày và dựng diorama.';
+        if (isset($override['image']) && $override['image'] !== $originalImage) $product['images'] = array_values(array_unique(array_merge([$override['image']], array_filter($originalImages, static fn($image) => $image !== $originalImage && $image !== $override['image']))));
         $product['visible'] = $override['visible'] ?? isset($visibleCodes[$code]);
         $product['version'] = hash('sha256', json_encode($product, JSON_UNESCAPED_UNICODE));
         $result[$code] = $product;
