@@ -8,6 +8,16 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      online_admin:
+        description: 'Deploy authenticated online product administration'
+        required: false
+        type: boolean
+        default: false
+      setup_hash:
+        description: 'SHA-256 digest of the one-time setup code (not the code itself)'
+        required: false
+        type: string
 
 concurrency:
   group: ftp-deploy
@@ -15,6 +25,7 @@ concurrency:
 
 jobs:
   build-and-deploy:
+    if: github.event_name != 'workflow_dispatch' || !inputs.online_admin
     runs-on: ubuntu-latest
     steps:
       - name: Checkout mã nguồn
@@ -74,3 +85,39 @@ jobs:
             .htaccess
           # Xoá file cũ không còn trong dist (giữ web sạch). Bỏ nếu không muốn.
           dangerous-clean-slate: false
+
+  deploy-online-admin:
+    if: github.event_name == 'workflow_dispatch' && inputs.online_admin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring
+          coverage: none
+      - run: npm ci
+      - name: Test admin authentication and product updates
+        run: node --test scripts/admin-api.test.mjs
+      - name: Build verified catalogue and app
+        run: |
+          npm run build
+          node scripts/export-admin-catalog.mjs
+      - name: Deploy online admin and preserve server data
+        run: node scripts/deploy-admin-online.mjs
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          ADMIN_SETUP_HASH: ${{ inputs.setup_hash }}
+      - name: Save deployment report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: online-admin-deployment-report
+          path: .admin-build/deployment-report.json
+          if-no-files-found: ignore

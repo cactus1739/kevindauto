@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Save, Search } from 'lucide-react'
 import { categories, categoryLabel, type Category } from '../data/products'
+import AdminAccess from './AdminAccess'
 
 interface AdminResult {
   id: string
@@ -10,6 +11,7 @@ interface AdminResult {
   tags: string[]
   price: number
   image?: string
+  version?: string
 }
 
 const BLOCK_SIZE = 100
@@ -18,6 +20,24 @@ const BLOCKS = Array.from({ length: Math.ceil(MAX_CODE / BLOCK_SIZE) }, (_, i) =
 
 export default function AdminPage() {
   const isDev = import.meta.env.DEV
+  const [auth, setAuth] = useState({ ready: isDev, authenticated: isDev, setupRequired: false, csrf: '', username: '' })
+  const [authError, setAuthError] = useState('')
+  const apiUrl = (action: string) => isDev ? '/api/admin/' + action : '/api/admin.php?action=' + action
+  useEffect(() => {
+    if (isDev) return
+    fetch('/api/admin.php?action=status', { cache: 'no-store', credentials: 'same-origin' })
+      .then(async response => { const data = await response.json(); if (!response.ok || !data.ok) throw new Error(data.error || 'Không kết nối được máy chủ.'); setAuth({ ...data, ready: true }) })
+      .catch(() => setAuthError('Không kết nối được trang quản trị. Vui lòng tải lại trang.'))
+  }, [isDev])
+  const logout = async () => {
+    try {
+      const response = await fetch(apiUrl('logout'), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': auth.csrf }, body: '{}' })
+      const data = await response.json()
+      if (!response.ok || !data.ok) throw new Error()
+      setAuth({ ready: true, authenticated: false, setupRequired: false, csrf: data.csrf, username: '' })
+      setSelected(null); setResults([])
+    } catch { setAuthError('Chưa đăng xuất được. Vui lòng thử lại.') }
+  }
   const [query, setQuery] = useState('')
   const [rangeStart, setRangeStart] = useState<number | null>(null)
   const [filterCategory, setFilterCategory] = useState<Category | 'all'>('all')
@@ -32,7 +52,7 @@ export default function AdminPage() {
   const [errorMsg, setErrorMsg] = useState('')
 
   useEffect(() => {
-    if (!isDev) return
+    if (!auth.authenticated) return
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
@@ -41,8 +61,9 @@ export default function AdminPage() {
             ? `from=${rangeStart}&to=${rangeStart + BLOCK_SIZE - 1}`
             : `q=${encodeURIComponent(query)}`
         const categoryParam = filterCategory !== 'all' ? `&category=${filterCategory}` : ''
-        const res = await fetch(`/api/admin/search?${params}${categoryParam}`)
+        const res = await fetch(`${apiUrl('search')}${isDev ? '?' : '&'}${params}${categoryParam}`, { cache: 'no-store' })
         const data = await res.json()
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Không tìm được sản phẩm.')
         setResults(data.results ?? [])
       } catch {
         setResults([])
@@ -51,7 +72,7 @@ export default function AdminPage() {
       }
     }, 250)
     return () => clearTimeout(timer)
-  }, [query, rangeStart, filterCategory])
+  }, [query, rangeStart, filterCategory, auth.authenticated])
 
   const selectBlock = (start: number) => {
     setQuery('')
@@ -83,15 +104,15 @@ export default function AdminPage() {
       .map((t) => t.trim())
       .filter(Boolean)
     try {
-      const res = await fetch('/api/admin/save', {
+      const res = await fetch(apiUrl('save'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price }),
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': auth.csrf },
+        body: JSON.stringify({ code: selected.code, name: editName.trim(), category: editCategory, tags, price, version: selected.version }),
       })
       const data = await res.json()
       if (data.ok) {
         setSaving('saved')
-        const updated = { ...selected, name: editName.trim(), category: editCategory, tags, price }
+        const updated: AdminResult = data.product ?? { ...selected, name: editName.trim(), category: editCategory, tags, price }
         setSelected(updated)
         setResults((prev) => prev.map((r) => (r.id === selected.id ? updated : r)))
       } else {
@@ -118,29 +139,16 @@ export default function AdminPage() {
           <div>
             <h1 className="font-display text-lg font-bold">Quản trị sản phẩm</h1>
             <p className="text-xs text-slate-400">
-              Chỉ hoạt động khi chạy <code className="text-brand-300">npm run dev</code> trên máy — không có trên bản
-              web thật.
+              {isDev ? 'Chỉnh sửa trên máy — cần deploy để cập nhật website.' : 'Lưu thay đổi để cập nhật website trên mọi máy.'}
             </p>
           </div>
+          {!isDev && auth.authenticated && <button type="button" onClick={logout} className="ml-auto rounded-xl bg-white/10 px-3 py-2 text-sm">Đăng xuất</button>}
         </div>
       </header>
 
-      {!isDev ? (
-        <div className="mx-auto max-w-4xl px-4 py-6">
-          <div className="rounded-2xl border border-brand-400/30 bg-brand-500/10 p-6 text-center">
-            <p className="text-sm font-semibold text-white">
-              Bạn đang mở trang này trên web thật (kevindauto.com).
-            </p>
-            <p className="mt-2 text-sm text-slate-300">
-              Trang quản trị chỉ hoạt động khi chạy <code className="text-brand-300">npm run dev</code> ngay trên máy
-              — web thật là hosting tĩnh, không có backend để đọc/ghi dữ liệu sản phẩm.
-            </p>
-            <p className="mt-3 text-xs text-slate-400">
-              Mở terminal trong thư mục dự án, chạy <code className="text-brand-300">npm run dev</code>, rồi vào{' '}
-              <code className="text-brand-300">http://localhost:5173/admin</code>.
-            </p>
-          </div>
-        </div>
+      {authError && <p role="alert" className="mx-auto max-w-md p-4 text-brand-300">{authError}</p>}
+      {!auth.ready ? <p className="p-8 text-center text-slate-400">Đang kết nối…</p> : !auth.authenticated ? (
+        <AdminAccess setupRequired={auth.setupRequired} csrf={auth.csrf} onAuthenticated={(csrf, username) => { setAuth({ ready: true, authenticated: true, setupRequired: false, csrf, username }); setAuthError('') }} />
       ) : (
       <div className="mx-auto max-w-4xl px-4 py-6">
         <label className="relative block">
@@ -329,7 +337,7 @@ export default function AdminPage() {
                 </button>
 
                 {saving === 'saved' && (
-                  <p className="text-sm text-cyan2-400">Đã lưu vào file dữ liệu.</p>
+                  <p className="text-sm text-cyan2-400">{isDev ? 'Đã lưu vào dữ liệu local.' : 'Đã lưu lên website. Khách xem trang sẽ nhận dữ liệu mới khi tải lại.'}</p>
                 )}
                 {saving === 'error' && <p className="text-sm text-brand-300">Lỗi: {errorMsg}</p>}
               </div>
