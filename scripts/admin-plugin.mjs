@@ -2,6 +2,7 @@
 // tên/danh mục/tag sản phẩm và ghi thẳng vào src/data/adminOverrides.ts trên máy. Không có
 // trong bản build production (kevindauto.com là hosting tĩnh, không có backend để ghi dữ liệu).
 import fs from 'node:fs'
+import { productGallery } from './product-gallery.mjs'
 import { localProductCreate } from './local-product-create.mjs'
 import path from 'node:path'
 
@@ -99,6 +100,7 @@ export default function adminPlugin() {
               tags: p.tags,
               price: p.price,
               image: p.image,
+              images: [...new Set([p.image, ...(p.images ?? [])].filter(Boolean))],
               visible: visibleCodes.has(Number(p.code)),
             }))
             res.end(JSON.stringify({ ok: true, results, maxCode: Math.max(4999, ...mod.allProducts.map(p => Number(p.code))) }))
@@ -132,9 +134,10 @@ export default function adminPlugin() {
             const visible = body.visible ?? mod.products.some((p) => Number(p.code) === Number(code))
             const previous = (await server.ssrLoadModule('/src/data/adminOverrides.ts?t=' + Date.now())).adminOverrides[code] ?? {}
             const override = { ...previous, name, category, tags, price, visible }
-            if (body.image !== undefined && body.image !== product.image) {
-              if (typeof body.image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(body.image) || !fs.existsSync(path.join(root, 'public/products/uploads', path.basename(body.image)))) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, error: 'Vui lòng tải ảnh mới hợp lệ trước khi lưu' })); return }
-              override.image = body.image
+            if (body.image !== undefined || body.images !== undefined) {
+              const gallery = productGallery(body, product)
+              if (!gallery) { res.statusCode = 400; res.end(JSON.stringify({ ok: false, error: 'Bộ ảnh cần 1–12 ảnh hợp lệ và ảnh đại diện trong bộ ảnh' })); return }
+              Object.assign(override, gallery)
             }
             saveOverride(code, override)
             // adminOverrides.ts bị bỏ qua khỏi watcher (xem vite.config.ts) nên Vite không tự

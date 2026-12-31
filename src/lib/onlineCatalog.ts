@@ -16,7 +16,8 @@ export async function loadOnlineCatalog(): Promise<void> {
 }
 
 // Apply before loading App so search indexes and category counts use the same live visibility.
-export function applyOnlineCatalog(data: { overrides: Record<string, { name?: string; category?: Category; tags?: string[]; price?: number; image?: string }>; visibleCodes?: number[]; customProducts?: unknown[] }): void {
+export function applyOnlineCatalog(data: { overrides: Record<string, { name?: string; category?: Category; tags?: string[]; price?: number; image?: string; images?: string[] }>; visibleCodes?: number[]; customProducts?: unknown[] }): void {
+    const validImage = (value: unknown): value is string => typeof value === 'string' && /^(?:\.\/|\/)products\/[a-zA-Z0-9_./-]+\.(?:webp|png|jpe?g)$/.test(value) && !value.includes('..')
     const allowedCategories = new Set(categories.map((category) => category.id))
     const accents = { nam: 'cyan', nu: 'brand', giadinh: 'gold', treem: 'brand', caotuoi: 'violet', thethao: 'cyan', dongvat: 'brand', xe: 'gold', phukien: 'violet', duongpho: 'cyan', movie: 'violet', famous: 'gold', cartoon: 'brand' } as const
     for (const raw of Array.isArray(data.customProducts) ? data.customProducts : []) {
@@ -55,7 +56,13 @@ export function applyOnlineCatalog(data: { overrides: Record<string, { name?: st
         product.accent = accents[product.category]
       }
       if (Array.isArray(override.tags) && override.tags.every((tag: unknown) => typeof tag === 'string')) product.tags = override.tags
-      if (typeof override.image === 'string' && /^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(override.image) && override.image !== product.image) {
+      const cover = override.image ?? product.image
+      if (Array.isArray(override.images)) {
+        if (override.images.length >= 1 && override.images.length <= 12 && override.images.every(validImage) && validImage(cover) && override.images.includes(cover)) {
+          product.image = cover
+          product.images = [cover, ...override.images.filter(image => image !== cover)]
+        }
+      } else if (validImage(override.image) && override.image !== product.image) {
         product.images = [override.image, ...(product.images ?? []).filter(image => image !== product.image && image !== override.image)]
         product.image = override.image
       }

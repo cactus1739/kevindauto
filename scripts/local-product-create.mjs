@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { productGallery } from './product-gallery.mjs'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
 import sharp from 'sharp'
@@ -37,9 +38,10 @@ export async function localProductCreate(req, res, server) {
   }
   const custom = JSON.parse(fs.readFileSync(customPath, 'utf8'))
   if (mod.allProducts.some(p => Number(p.code) === Number(code)) || custom.some(p => Number(p.code) === Number(code))) { reply(res, { ok: false, error: 'Mã sản phẩm đã tồn tại. Hãy chọn mã khác.' }, 409); return }
-  if (typeof data.image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(data.image) || !fs.existsSync(path.join(imageDirectory, path.basename(data.image)))) { reply(res, { ok: false, error: 'Vui lòng tải ảnh lên trước.' }, 400); return }
+  const gallery = productGallery(data)
+  if (!gallery) { reply(res, { ok: false, error: 'Chọn 1–12 ảnh đã tải lên và ảnh đại diện trong bộ ảnh.' }, 400); return }
   const accents = { nam: 'cyan', nu: 'brand', giadinh: 'gold', treem: 'brand', caotuoi: 'violet', thethao: 'cyan', dongvat: 'brand', xe: 'gold', phukien: 'violet', duongpho: 'cyan', movie: 'violet', famous: 'gold', cartoon: 'brand' }
-  const product = { id: 'sp-' + code, code, name, category: data.category, series: 'Sản phẩm mới', price, material: 'Resin 3D cao cấp', rating: 0, reviews: 0, badge: 'Mới', inStock: true, accent: accents[data.category], image: data.image, tags: data.tags.map(tag => tag.trim()).filter(Boolean), description: String(data.description || '').trim().slice(0, 1000) || 'Mô hình ' + name + ', phù hợp trưng bày và dựng diorama.', highlights: ['Chi tiết sắc nét', 'Phù hợp trưng bày và dựng diorama'], visible: data.visible }
+  const product = { id: 'sp-' + code, code, name, category: data.category, series: 'Sản phẩm mới', price, material: 'Resin 3D cao cấp', rating: 0, reviews: 0, badge: 'Mới', inStock: true, accent: accents[data.category], image: gallery.image, images: gallery.images, tags: data.tags.map(tag => tag.trim()).filter(Boolean), description: String(data.description || '').trim().slice(0, 1000) || 'Mô hình ' + name + ', phù hợp trưng bày và dựng diorama.', highlights: ['Chi tiết sắc nét', 'Phù hợp trưng bày và dựng diorama'], visible: data.visible }
   const staged = customPath + '.tmp'
   fs.writeFileSync(staged, JSON.stringify([...custom, product], null, 2) + '\n')
   fs.renameSync(staged, customPath)

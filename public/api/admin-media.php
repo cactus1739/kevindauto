@@ -5,6 +5,23 @@ function admin_upload_directory(): string {
     return getenv('KEVIN_ADMIN_UPLOAD_DIR') ?: dirname(__DIR__) . '/products/uploads';
 }
 
+function admin_gallery_selection(array $body, ?array $current = null): ?array {
+    $currentImages = array_values(array_unique(array_filter(array_merge([$current['image'] ?? null], $current['images'] ?? []), static fn($image) => is_string($image) && $image !== '')));
+    $hasImages = array_key_exists('images', $body);
+    if ($hasImages && (!is_array($body['images']) || count($body['images']) < 1 || count($body['images']) > 12)) return null;
+    if ($hasImages) foreach ($body['images'] as $image) if (!is_string($image) || $image === '') return null;
+    $image = $body['image'] ?? ($current['image'] ?? ($body['images'][0] ?? null));
+    if (!is_string($image) || $image === '') return null;
+    $images = $hasImages ? array_values(array_unique($body['images'])) : array_values(array_unique(array_merge([$image], array_filter($currentImages, static fn($path) => $path !== ($current['image'] ?? null)))));
+    if (!in_array($image, $images, true) || count($images) > 12) return null;
+    $uploads = admin_json('uploads');
+    foreach ($images as $path) {
+        if (in_array($path, $currentImages, true)) continue;
+        if (!preg_match('#^/products/uploads/[a-f0-9]{32}\.webp$#', $path) || !isset($uploads[$path]) || !is_file(admin_upload_directory() . '/' . basename($path))) return null;
+    }
+    return ['image' => $image, 'images' => array_values(array_unique(array_merge([$image], $images)))];
+}
+
 function admin_upload_image(): void {
     admin_check_request();
     if (!function_exists('imagecreatefromstring') || !function_exists('imagewebp')) admin_reply(['ok' => false, 'error' => 'Máy chủ chưa hỗ trợ xử lý ảnh.'], 503);
@@ -58,7 +75,6 @@ function admin_create_product(array $catalog, array $body): void {
     $price = $body['price'] ?? null;
     $tags = $body['tags'] ?? [];
     $description = trim((string)($body['description'] ?? ''));
-    $image = (string)($body['image'] ?? '');
     if (!preg_match('/^\d{1,5}$/', $rawCode) || (int)$code < 1 || $name === '' || strlen($name) > 600 || strlen($description) > 6000
         || !in_array($category, $catalog['categories'], true) || !is_numeric($price) || !is_finite((float)$price) || (float)$price <= 0 || (float)$price > 1000000000
         || !is_array($tags) || count($tags) > 40 || (isset($body['visible']) && !is_bool($body['visible']))) {
@@ -67,16 +83,15 @@ function admin_create_product(array $catalog, array $body): void {
     foreach ($tags as $tag) if (!is_string($tag) || strlen($tag) > 200) admin_reply(['ok' => false, 'error' => 'Tag không hợp lệ.'], 400);
     $existingCodes = array_fill_keys(array_map(static fn($p) => (string)(int)$p['code'], $catalog['products']), true);
     if (isset($existingCodes[$code])) admin_reply(['ok' => false, 'error' => 'Mã sản phẩm đã tồn tại. Hãy chọn mã khác.'], 409);
-    $uploads = admin_json('uploads');
-    if (!preg_match('#^/products/uploads/[a-f0-9]{32}\.webp$#', $image) || !isset($uploads[$image]) || !is_file(admin_upload_directory() . '/' . basename($image))) {
-        admin_reply(['ok' => false, 'error' => 'Vui lòng tải ảnh sản phẩm lên trước.'], 400);
-    }
+    $gallery = admin_gallery_selection($body);
+    if ($gallery === null) admin_reply(['ok' => false, 'error' => 'Chọn 1–12 ảnh đã tải lên và ảnh đại diện trong bộ ảnh.'], 400);
+    $image = $gallery['image'];
     $accents = ['nam'=>'cyan','nu'=>'brand','giadinh'=>'gold','treem'=>'brand','caotuoi'=>'violet','thethao'=>'cyan','dongvat'=>'brand','xe'=>'gold','phukien'=>'violet','duongpho'=>'cyan','movie'=>'violet','famous'=>'gold','cartoon'=>'brand'];
     $product = [
         'id' => 'sp-' . $code, 'code' => $code, 'name' => $name, 'category' => $category,
         'series' => 'Sản phẩm mới', 'price' => (float)$price, 'material' => 'Resin 3D cao cấp',
         'rating' => 0, 'reviews' => 0, 'badge' => 'Mới', 'inStock' => true, 'accent' => $accents[$category],
-        'image' => $image, 'tags' => array_values(array_unique(array_filter(array_map('trim', $tags), static fn($tag) => $tag !== ''))),
+        'image' => $image, 'images' => $gallery['images'], 'tags' => array_values(array_unique(array_filter(array_map('trim', $tags), static fn($tag) => $tag !== ''))),
         'description' => $description ?: 'Mô hình ' . $name . ', phù hợp trưng bày và dựng diorama.',
         'highlights' => ['Chi tiết sắc nét', 'Phù hợp trưng bày và dựng diorama'], 'visible' => $body['visible'] ?? true,
     ];
@@ -90,5 +105,5 @@ function admin_create_product(array $catalog, array $body): void {
     });
     if ($duplicate) admin_reply(['ok' => false, 'error' => 'Mã sản phẩm vừa được tạo ở máy khác. Hãy chọn mã khác.'], 409);
     $fresh = admin_products(admin_catalog(), admin_json('overrides'));
-    admin_reply(['ok' => true, 'product' => array_intersect_key($fresh[$code], array_flip(['id','code','name','category','tags','price','image','visible','version']))], 201);
+    admin_reply(['ok' => true, 'product' => array_intersect_key($fresh[$code], array_flip(['id','code','name','category','tags','price','image','images','visible','version']))], 201);
 }

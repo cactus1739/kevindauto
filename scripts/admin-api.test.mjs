@@ -14,7 +14,7 @@ test('online admin authentication, validation, persistence and conflict protecti
   await mkdir(uploadDirectory)
   const png = await sharp({ create: { width: 10, height: 8, channels: 4, background: '#00aaff' } }).png().toBuffer()
   const token = 'test-setup-token-not-for-production'
-  const fixture = (code) => ({ id: 'sp-' + code, code: String(code), name: 'Mô hình ' + code, category: 'nam', tags: ['nam'], price: 30000, image: './products/sp-' + code + '.webp' })
+  const fixture = (code) => ({ id: 'sp-' + code, code: String(code), name: 'Mô hình ' + code, category: 'nam', tags: ['nam'], price: 30000, image: './products/sp-' + code + '.webp', images: ['./products/sp-' + code + '.webp', './products/sp-' + code + '-detail.webp'] })
   await writeFile(path.join(directory, 'catalog-base.json'), JSON.stringify({ products: [fixture(3400), fixture(3401)], visibleCodes: [3400], categories: ['nam', 'nu'] }))
   await writeFile(path.join(directory, 'setup.json'), JSON.stringify({ tokenHash: createHash('sha256').update(token).digest('hex'), expiresAt: Math.floor(Date.now() / 1000) + 60 }))
   let server
@@ -126,8 +126,15 @@ test('online admin authentication, validation, persistence and conflict protecti
     assert.equal(publicData.customProducts.find(p => p.code === '5000').name, 'Sản phẩm mới đã sửa')
     assert.equal(publicData.customProducts.find(p => p.code === '5000').price, 99000)
     assert.equal((await request('search&q=5000')).data.maxCode, 5001)
-    const originalPhoto = (await request('search&q=3401')).data.results[0]
-    result = await request('save', { ...originalPhoto, image: imageUpload.data.image })
+    let originalPhoto = (await request('search&q=3401')).data.results[0]
+    const originalCover = originalPhoto.image
+    result = await request('save', { ...originalPhoto, image: originalPhoto.images[1], images: originalPhoto.images })
+    assert.equal(result.status, 200)
+    result = await request('save', { ...result.data.product, image: originalCover, images: result.data.product.images })
+    assert.equal(result.status, 200)
+    originalPhoto = result.data.product
+    const { images: _originalImages, ...legacyOriginalPhoto } = originalPhoto
+    result = await request('save', { ...legacyOriginalPhoto, image: imageUpload.data.image })
     assert.equal(result.status, 200)
     assert.equal(result.data.product.image, imageUpload.data.image)
     let history = JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history
@@ -136,20 +143,47 @@ test('online admin authentication, validation, persistence and conflict protecti
     assert.equal(publicData.overrides['3401'].image, imageUpload.data.image)
     const secondImage = await upload(png)
     const firstVersion = result.data.product
-    result = await request('save', { ...firstVersion, image: secondImage.data.image })
+    const { images: _firstImages, ...legacyFirstVersion } = firstVersion
+    result = await request('save', { ...legacyFirstVersion, image: secondImage.data.image })
     assert.equal(result.status, 200)
     assert.equal((await request('save', { ...firstVersion, image: imageUpload.data.image })).status, 409)
-    const { image: _oldImage, ...textOnly } = result.data.product
+    const { image: _oldImage, images: _oldImages, ...textOnly } = result.data.product
     result = await request('save', { ...textOnly, name: 'Đổi tên và giữ ảnh mới' })
     assert.equal(result.data.product.image, secondImage.data.image)
     assert.equal((await request('save', { ...result.data.product, image: 'https://untrusted.example/new.jpg' })).status, 400)
     assert.equal((await request('save', { ...result.data.product, image: '/products/uploads/' + '0'.repeat(32) + '.webp' })).status, 400)
     assert.equal((await readFile(path.join(uploadDirectory, path.basename(imageUpload.data.image)))).subarray(8, 12).toString(), 'WEBP')
     const customBeforePhoto = (await request('search&q=5000')).data.results[0]
-    assert.equal((await request('save', { ...customBeforePhoto, image: secondImage.data.image })).status, 200)
+    const { images: _customImages, ...legacyCustom } = customBeforePhoto
+    assert.equal((await request('save', { ...legacyCustom, image: secondImage.data.image })).status, 200)
     publicData = await (await fetch(base + '/api/catalog.php')).json()
     assert.equal(publicData.customProducts.find(p => p.code === '5000').image, secondImage.data.image)
     assert.equal(publicData.overrides['3401'].image, secondImage.data.image)
+    let galleryProduct = (await request('search&q=3401')).data.results[0]
+    const paths = [imageUpload.data.image, secondImage.data.image]
+    result = await request('save', { ...galleryProduct, image: paths[1], images: paths })
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.data.product.images, [paths[1], paths[0]])
+    result = await request('save', { ...result.data.product, image: paths[0], images: paths })
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.data.product.images, paths)
+    const { image: _cover, images: _gallery, ...legacyText } = result.data.product
+    result = await request('save', { ...legacyText, name: 'Đổi tên, giữ nguyên cả bộ ảnh' })
+    assert.deepEqual(result.data.product.images, paths)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.equal(publicData.overrides['3401'].image, paths[0])
+    assert.deepEqual(publicData.overrides['3401'].images, paths)
+    assert.equal((await request('save', { ...result.data.product, images: [] })).status, 400)
+    assert.equal((await request('save', { ...result.data.product, image: '/products/uploads/' + '0'.repeat(32) + '.webp', images: paths })).status, 400)
+    assert.equal((await request('save', { ...result.data.product, images: Array(13).fill(paths[0]) })).status, 400)
+    result = await request('save', { ...result.data.product, image: paths[1], images: [paths[1]] })
+    assert.equal(result.status, 200)
+    assert.deepEqual(result.data.product.images, [paths[1]])
+    assert.equal((await readFile(path.join(uploadDirectory, path.basename(paths[0])))).subarray(8, 12).toString(), 'WEBP')
+    assert.equal((await request('create', { ...createBody, code: '5002', image: paths[1], images: paths })).status, 201)
+    assert.equal((await request('create', { ...createBody, code: '5003', image: paths[1], images: [paths[0]] })).status, 400)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.deepEqual(publicData.customProducts.find(p => p.code === '5002').images, [paths[1], paths[0]])
     assert.equal((await request('logout', {})).status, 200)
     assert.equal((await request('search&q=3400')).status, 401)
     await stop(); await start(); cookie = ''; csrf = ''
@@ -158,10 +192,10 @@ test('online admin authentication, validation, persistence and conflict protecti
     const persisted = (await request('search&q=3400')).data.results[0]
     assert.equal(persisted.price, 45000)
     assert.equal(persisted.visible, false)
-    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 10)
+    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 16)
     assert.equal((await request('search&q=3401')).data.results[0].image, secondImage.data.image)
     assert.equal((await request('search&q=5000')).data.results[0].price, 99000)
-    assert.equal(Object.keys(JSON.parse(await readFile(path.join(directory, 'custom-products.json'), 'utf8')).products).length, 2)
+    assert.equal(Object.keys(JSON.parse(await readFile(path.join(directory, 'custom-products.json'), 'utf8')).products).length, 3)
     await request('logout', {})
     for (let i = 0; i < 5; i++) assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 401)
     assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 429)

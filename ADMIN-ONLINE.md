@@ -31,6 +31,8 @@ Bấm Thêm sản phẩm, nhập mã mới (1–99999), tên, giá, danh mục, 
 
 Sản phẩm online lưu trong custom-products.json ngoài public_html; ảnh trong public_html/products/uploads. Deploy giữ nguyên cả hai. Khi chạy local, dữ liệu mới nằm trong src/data/customProducts.json và ảnh trong public/products/uploads.
 
-## Thay ảnh sản phẩm đã có
+## Bộ ảnh và ảnh đại diện
 
-Chọn sản phẩm, bấm Thay ảnh và chọn ảnh JPG/PNG/WebP tối đa 6 MB. Ảnh được xem trước và chỉ áp dụng sau khi bấm Lưu thay đổi. Có thể bấm Hủy đổi ảnh trước khi lưu. Ảnh cũ không bị xóa; lịch sử lưu ghi lại đường dẫn ảnh trước đó. Ảnh chính trong thẻ sản phẩm, ảnh đầu tiên trong cửa sổ chi tiết và ảnh báo giá cùng cập nhật sang ảnh mới.
+Trong form tạo hoặc sửa sản phẩm, bấm Tải thêm ảnh và chọn nhiều file cùng lúc. Mỗi sản phẩm tối đa 12 ảnh; JPG/PNG/WebP, tối đa 6 MB mỗi ảnh. Bấm Chọn đại diện dưới ảnh mong muốn. Có thể gỡ ảnh hoặc hủy thay đổi bộ ảnh trước khi lưu.
+
+Bấm Lưu thay đổi (hoặc Tạo sản phẩm) để áp dụng. Ảnh đại diện dùng ở danh mục, đầu trang chi tiết và báo giá. Ảnh còn lại vẫn xem được trong cửa sổ chi tiết. Gỡ ảnh chỉ loại khỏi bộ ảnh, không xóa file gốc trên hosting.

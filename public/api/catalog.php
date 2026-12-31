@@ -15,7 +15,7 @@ try {
         if (!$product['visible']) continue;
         $visibleCodes[] = (int)$code;
         if (isset($customCodes[(string)$code])) { $publicProduct = $product; unset($publicProduct['version'], $publicProduct['visible']); $customProducts[] = $publicProduct; }
-        if (isset($store['products'][$code])) $overrides[(string)$code] = array_intersect_key($store['products'][$code], array_flip(['name','category','tags','price','image']));
+        if (isset($store['products'][$code])) $overrides[(string)$code] = array_intersect_key($store['products'][$code], array_flip(['name','category','tags','price','image','images']));
     }
     admin_reply(['ok' => true, 'overrides' => (object)$overrides, 'visibleCodes' => $visibleCodes, 'customProducts' => $customProducts, 'updatedAt' => max($store['updatedAt'] ?? '', $catalog['customUpdatedAt'] ?? '') ?: null]);
 } catch (Throwable $error) {
