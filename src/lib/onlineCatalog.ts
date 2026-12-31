@@ -1,4 +1,4 @@
-import { allProducts, products, productsById, categories, type Category } from '../data/products'
+import { allProducts, products, productsById, categories, type Category, type Product } from '../data/products'
 
 export async function loadOnlineCatalog(): Promise<void> {
   if (import.meta.env.DEV) return
@@ -16,9 +16,31 @@ export async function loadOnlineCatalog(): Promise<void> {
 }
 
 // Apply before loading App so search indexes and category counts use the same live visibility.
-export function applyOnlineCatalog(data: { overrides: Record<string, { name?: string; category?: Category; tags?: string[]; price?: number }>; visibleCodes?: number[] }): void {
+export function applyOnlineCatalog(data: { overrides: Record<string, { name?: string; category?: Category; tags?: string[]; price?: number }>; visibleCodes?: number[]; customProducts?: unknown[] }): void {
     const allowedCategories = new Set(categories.map((category) => category.id))
     const accents = { nam: 'cyan', nu: 'brand', giadinh: 'gold', treem: 'brand', caotuoi: 'violet', thethao: 'cyan', dongvat: 'brand', xe: 'gold', phukien: 'violet', duongpho: 'cyan', movie: 'violet', famous: 'gold', cartoon: 'brand' } as const
+    for (const raw of Array.isArray(data.customProducts) ? data.customProducts : []) {
+      if (!raw || typeof raw !== 'object') continue
+      const item = raw as Record<string, unknown>
+      const code = Number(item.code), category = item.category as Category
+      if (!Number.isInteger(code) || code < 1 || code > 99999 || typeof item.name !== 'string' || !item.name.trim() || !allowedCategories.has(category)
+        || typeof item.price !== 'number' || !Number.isFinite(item.price) || item.price <= 0
+        || typeof item.image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(item.image)) continue
+      const product: Product = {
+        id: 'sp-' + code, code: String(code), name: item.name, category,
+        series: typeof item.series === 'string' ? item.series : 'Sản phẩm mới', price: item.price,
+        material: typeof item.material === 'string' ? item.material : 'Resin 3D cao cấp',
+        rating: typeof item.rating === 'number' && item.rating >= 0 && item.rating <= 5 ? item.rating : 0,
+        reviews: typeof item.reviews === 'number' && item.reviews >= 0 ? item.reviews : 0,
+        badge: 'Mới', inStock: item.inStock !== false, accent: accents[category], image: item.image,
+        tags: Array.isArray(item.tags) ? item.tags.filter((tag): tag is string => typeof tag === 'string') : [],
+        description: typeof item.description === 'string' ? item.description : '',
+        highlights: Array.isArray(item.highlights) ? item.highlights.filter((value): value is string => typeof value === 'string') : [],
+      }
+      const existing = allProducts.find(product => Number(product.code) === code)
+      if (existing) Object.assign(existing, product)
+      else allProducts.push(product)
+    }
     for (const product of allProducts) {
       const override = data.overrides[String(Number(product.code))]
       if (!override || typeof override !== 'object') continue

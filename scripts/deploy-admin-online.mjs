@@ -64,7 +64,7 @@ try {
   audit.backedUp.push('index.html')
   await ftp.ensureDir(web + '/api')
   const existingApi = new Set((await ftp.list(web + '/api')).map(entry => entry.name))
-  for (const name of ['admin-core.php','admin.php','catalog.php']) {
+  for (const name of ['admin-core.php','admin-media.php','admin.php','catalog.php']) {
     if (existingApi.has(name)) { await put(await download(web + '/api/' + name), backup + '/' + name); audit.backedUp.push(name) }
   }
   const privateFiles = new Set((await ftp.list(privateRoot)).map(entry => entry.name))
@@ -78,10 +78,15 @@ try {
     console.log('One-time administrator setup is ready (24-hour validity).')
   } else { console.log('Existing administrator credentials preserved.') }
   // These files are never overwritten: credentials.json, overrides.json, history and sessions.
-  for (const name of ['admin-core.php','admin.php','catalog.php']) await putAtomic(await readFile('dist/api/' + name), web + '/api/' + name)
+  for (const name of ['admin-core.php','admin-media.php','admin.php','catalog.php']) await putAtomic(await readFile('dist/api/' + name), web + '/api/' + name)
+  await ftp.ensureDir(web + '/products/uploads')
+  await put(await readFile('dist/products/uploads/.htaccess'), web + '/products/uploads/.htaccess')
+  for (const entry of await readdir('dist/products/uploads', { withFileTypes: true })) {
+    if (entry.isFile() && /^[a-f0-9]{32}\.webp$/.test(entry.name)) await put(await readFile('dist/products/uploads/' + entry.name), web + '/products/uploads/' + entry.name)
+  }
   const statusResponse = await fetch('https://kevindauto.com/api/admin.php?action=status&verify=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(20000) })
   const status = await statusResponse.json()
-  if (!statusResponse.ok || !status.ok || typeof status.setupRequired !== 'boolean') throw new Error('Live admin API is not ready; index was not published.')
+  if (!statusResponse.ok || !status.ok || typeof status.setupRequired !== 'boolean' || status.uploadReady !== true) throw new Error('Live admin API is not ready; index was not published.')
   const publicCatalog = await fetch('https://kevindauto.com/api/catalog.php?verify=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(20000) })
   if (!publicCatalog.ok || !(await publicCatalog.json()).ok) throw new Error('Live catalogue API is not ready; index was not published.')
   await ftp.ensureDir(web + '/assets')

@@ -57,6 +57,19 @@ function admin_catalog(): array {
     if (!isset($catalog['products'], $catalog['visibleCodes'], $catalog['categories'])) {
         throw new RuntimeException('Danh mục chưa sẵn sàng.');
     }
+    $custom = admin_json('custom-products');
+    $byCode = [];
+    $visible = array_fill_keys(array_map('strval', $catalog['visibleCodes']), true);
+    foreach ($catalog['products'] as $product) $byCode[(string)(int)$product['code']] = $product;
+    foreach ($custom['products'] ?? [] as $code => $product) {
+        $byCode[(string)$code] = $product;
+        if ($product['visible'] ?? true) $visible[(string)$code] = true;
+        else unset($visible[(string)$code]);
+    }
+    $catalog['products'] = array_values($byCode);
+    $catalog['visibleCodes'] = array_map('intval', array_keys($visible));
+    $catalog['customCodes'] = array_map('strval', array_keys($custom['products'] ?? []));
+    $catalog['customUpdatedAt'] = $custom['updatedAt'] ?? null;
     return $catalog;
 }
 
@@ -66,7 +79,9 @@ function admin_products(array $catalog, array $store): array {
     foreach ($catalog['products'] as $product) {
         $code = (string)(int)$product['code'];
         $override = $store['products'][$code] ?? [];
+        $originalName = $product['name'];
         $product = array_replace($product, $override);
+        if ($product['name'] !== $originalName) $product['description'] = 'Mô hình ' . $product['name'] . ' với tạo hình rõ nét, phù hợp trưng bày và dựng diorama.';
         $product['visible'] = $override['visible'] ?? isset($visibleCodes[$code]);
         $product['version'] = hash('sha256', json_encode($product, JSON_UNESCAPED_UNICODE));
         $result[$code] = $product;
@@ -92,13 +107,17 @@ function admin_start_session(): void {
     if (isset($_SESSION['user'])) $_SESSION['lastActive'] = time();
 }
 
-function admin_check_post(): array {
+function admin_check_request(): void {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') admin_reply(['ok' => false, 'error' => 'Cần gửi POST.'], 405);
     $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
     $expected = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '');
     if ($origin !== '' && $origin !== $expected) admin_reply(['ok' => false, 'error' => 'Nguồn yêu cầu không hợp lệ.'], 403);
-    if (strpos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) admin_reply(['ok' => false, 'error' => 'Cần dữ liệu JSON.'], 415);
     if (!hash_equals($_SESSION['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) admin_reply(['ok' => false, 'error' => 'Phiên làm việc không hợp lệ. Hãy tải lại trang.'], 403);
+}
+
+function admin_check_post(): array {
+    admin_check_request();
+    if (strpos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) admin_reply(['ok' => false, 'error' => 'Cần dữ liệu JSON.'], 415);
     if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 16384) admin_reply(['ok' => false, 'error' => 'Dữ liệu quá lớn.'], 413);
     $body = json_decode(file_get_contents('php://input', false, null, 0, 16385) ?: '', true);
     if (!is_array($body)) admin_reply(['ok' => false, 'error' => 'JSON không hợp lệ.'], 400);

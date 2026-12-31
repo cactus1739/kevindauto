@@ -3,6 +3,7 @@
 //  Ảnh nằm ở /public/products/sp-<mã>.webp (cắt từ catalog gốc).
 //  Giá đang để đồng giá 30.000₫ — chỉnh tay lại trong từng dòng nếu cần.
 // ============================================================================
+import customProducts from './customProducts.json'
 import { importedProducts } from './importedProducts'
 import { productNameOverrides } from './productNameOverrides'
 import { adminOverrides } from './adminOverrides'
@@ -45,6 +46,7 @@ export interface Product {
   tags: string[]
   description: string
   highlights: string[]
+  visible?: boolean
 }
 
 export const categories: { id: Category; label: string }[] = [
@@ -3472,6 +3474,7 @@ const namedImportedProducts = applyProductNameOverrides(importedProducts)
 const mergedProducts: Product[] = [
   ...dedupeImportedAgainstStatic(namedImportedProducts, staticProducts),
   ...staticProducts,
+  ...(customProducts as Product[]),
 ]
 
 // Lớp ghi đè cuối cùng từ trang quản trị /admin (chỉ chạy local) — sửa tên/danh mục/tag
@@ -3505,7 +3508,7 @@ function applyAdminOverrides(items: Product[]): Product[] {
 // Giữ dữ liệu gốc để đối chiếu và khôi phục; chỉ xuất các mã đủ điều kiện ra website.
 export const allProducts: Product[] = applyAdminOverrides(mergedProducts)
 export const products: Product[] = allProducts.filter((product) => {
-  const explicitVisibility = adminOverrides[String(Number(product.code))]?.visible
+  const explicitVisibility = adminOverrides[String(Number(product.code))]?.visible ?? product.visible
   if (typeof explicitVisibility === 'boolean') return explicitVisibility
   const code = Number(product.code)
   if (code < 3000) return true

@@ -6,7 +6,7 @@ try {
     admin_start_session();
     $action = $_GET['action'] ?? 'status';
     if ($action === 'status' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-        admin_reply(['ok' => true, 'authenticated' => isset($_SESSION['user']), 'setupRequired' => !is_file(admin_data_dir() . '/credentials.json'), 'username' => $_SESSION['user'] ?? null, 'csrf' => $_SESSION['csrf']]);
+        admin_reply(['ok' => true, 'authenticated' => isset($_SESSION['user']), 'setupRequired' => !is_file(admin_data_dir() . '/credentials.json'), 'username' => $_SESSION['user'] ?? null, 'uploadReady' => function_exists('imagecreatefromstring') && function_exists('imagewebp'), 'csrf' => $_SESSION['csrf']]);
     }
     if ($action === 'setup' || $action === 'login') {
         $body = admin_check_post();
@@ -40,7 +40,9 @@ try {
     }
     admin_require_login();
     if ($action === 'logout') { admin_check_post(); $_SESSION = []; session_regenerate_id(true); $_SESSION['csrf'] = bin2hex(random_bytes(32)); admin_reply(['ok' => true, 'csrf' => $_SESSION['csrf']]); }
+    if ($action === 'upload') { require __DIR__ . '/admin-media.php'; admin_upload_image(); }
     $catalog = admin_catalog();
+    if ($action === 'create') { $body = admin_check_post(); require __DIR__ . '/admin-media.php'; admin_create_product($catalog, $body); }
     if ($action === 'search' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $products = admin_products($catalog, admin_json('overrides'));
         $q = trim((string)($_GET['q'] ?? ''));
@@ -58,7 +60,7 @@ try {
             $results[] = array_intersect_key($product, array_flip(['id','code','name','category','tags','price','image','visible','version']));
         }
         usort($results, static fn($a, $b) => (int)$a['code'] <=> (int)$b['code']);
-        admin_reply(['ok' => true, 'results' => array_slice($results, 0, 100)]);
+        admin_reply(['ok' => true, 'results' => array_slice($results, 0, 100), 'maxCode' => max(array_map('intval', array_keys($products)))]);
     }
     if ($action === 'save') {
         $body = admin_check_post();

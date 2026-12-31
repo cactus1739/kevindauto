@@ -14,7 +14,7 @@ export default defineConfig({
       // Trang /admin tự ghi file này khi bấm Lưu — không cho Vite theo dõi để tránh
       // kích hoạt HMR/reload làm mất trạng thái đang sửa dở trên form. Middleware tự
       // đọc lại dữ liệu mới nhất bằng cache-busting query, không cần Vite reload.
-      ignored: ['**/src/data/adminOverrides.ts'],
+      ignored: ['**/src/data/adminOverrides.ts', '**/src/data/customProducts.json', '**/public/products/uploads/**'],
     },
   },
   build: {

@@ -2,6 +2,7 @@
 // tên/danh mục/tag sản phẩm và ghi thẳng vào src/data/adminOverrides.ts trên máy. Không có
 // trong bản build production (kevindauto.com là hosting tĩnh, không có backend để ghi dữ liệu).
 import fs from 'node:fs'
+import { localProductCreate } from './local-product-create.mjs'
 import path from 'node:path'
 
 const root = process.cwd()
@@ -67,6 +68,7 @@ export default function adminPlugin() {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
 
         try {
+          if (req.url === '/api/admin/upload' || req.url === '/api/admin/create') { await localProductCreate(req, res, server); return }
           if (req.url.startsWith('/api/admin/search') && req.method === 'GET') {
             const url = new URL(req.url, 'http://localhost')
             const q = (url.searchParams.get('q') || '').trim().toLowerCase()
@@ -99,7 +101,7 @@ export default function adminPlugin() {
               image: p.image,
               visible: visibleCodes.has(Number(p.code)),
             }))
-            res.end(JSON.stringify({ ok: true, results }))
+            res.end(JSON.stringify({ ok: true, results, maxCode: Math.max(4999, ...mod.allProducts.map(p => Number(p.code))) }))
             return
           }
 

@@ -24,3 +24,9 @@ node scripts/export-admin-catalog.mjs
 Dùng workflow **Build & Deploy to Hostinger**, bật input `online_admin`; `setup_hash` nhận SHA-256 của mã thiết lập ngẫu nhiên, không nhập mã gốc. Workflow dùng FTP secrets đã có, kiểm tra API và các assets trước khi thay HTML. Không đưa mã thiết lập, mật khẩu hoặc dữ liệu tài khoản vào Git.
 
 Thiết lập và kiểm thử tài khoản phải thực hiện trên giao diện HTTPS. Không dùng `scripts/deploy-ftp.mjs` để thay đổi cấu hình tài khoản quản trị.
+
+## Thêm từng sản phẩm
+
+Bấm Thêm sản phẩm, nhập mã mới (1–99999), tên, giá, danh mục, tag, mô tả tùy chọn và chọn ảnh JPG/PNG/WebP tối đa 6 MB, 12 megapixel. Ảnh được chuyển sang WebP, cạnh dài tối đa 2000 px. Chọn trạng thái Hiện hoặc Ẩn rồi bấm Tạo sản phẩm. Mã trùng sẽ bị từ chối.
+
+Sản phẩm online lưu trong custom-products.json ngoài public_html; ảnh trong public_html/products/uploads. Deploy giữ nguyên cả hai. Khi chạy local, dữ liệu mới nằm trong src/data/customProducts.json và ảnh trong public/products/uploads.

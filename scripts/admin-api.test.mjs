@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import os from 'node:os'
+import sharp from 'sharp'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -9,6 +10,9 @@ import { setTimeout } from 'node:timers/promises'
 
 test('online admin authentication, validation, persistence and conflict protection', async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'kevin-admin-test-'))
+  const uploadDirectory = path.join(directory, 'uploads')
+  await mkdir(uploadDirectory)
+  const png = await sharp({ create: { width: 10, height: 8, channels: 4, background: '#00aaff' } }).png().toBuffer()
   const token = 'test-setup-token-not-for-production'
   const fixture = (code) => ({ id: 'sp-' + code, code: String(code), name: 'Mô hình ' + code, category: 'nam', tags: ['nam'], price: 30000, image: './products/sp-' + code + '.webp' })
   await writeFile(path.join(directory, 'catalog-base.json'), JSON.stringify({ products: [fixture(3400), fixture(3401)], visibleCodes: [3400], categories: ['nam', 'nu'] }))
@@ -19,7 +23,7 @@ test('online admin authentication, validation, persistence and conflict protecti
   let csrf = ''
   const base = 'http://127.0.0.1:8787'
   const start = async () => {
-    server = spawn(process.env.PHP_BINARY || 'php', ['-S', '127.0.0.1:8787', '-t', 'public'], { env: { ...process.env, KEVIN_ADMIN_DATA_DIR: directory }, windowsHide: true, stdio: ['ignore','ignore','pipe'] })
+    server = spawn(process.env.PHP_BINARY || 'php', ['-S', '127.0.0.1:8787', '-t', 'public'], { env: { ...process.env, KEVIN_ADMIN_DATA_DIR: directory, KEVIN_ADMIN_UPLOAD_DIR: uploadDirectory }, windowsHide: true, stdio: ['ignore','ignore','pipe'] })
     server.stderr.on('data', chunk => { stderr += chunk.toString() })
     server.on('error', error => { stderr += error.message })
     for (let i = 0; i < 40; i++) { try { const response = await fetch(base + '/api/admin.php?action=status'); if (response.ok) return } catch {} await setTimeout(100) }
@@ -33,6 +37,12 @@ test('online admin authentication, validation, persistence and conflict protecti
     if (data.csrf) csrf = data.csrf
     return { status: response.status, data, setCookie }
   }
+  const upload = async (bytes, headers = {}) => {
+    const form = new FormData()
+    form.append('image', new Blob([bytes], { type: 'image/png' }), 'untrusted-name.php')
+    const response = await fetch(base + '/api/admin.php?action=upload', { method: 'POST', headers: { Cookie: cookie, 'X-CSRF-Token': csrf, Origin: base, ...headers }, body: form })
+    return { status: response.status, data: await response.json() }
+  }
   const stop = async () => { if (server && server.exitCode === null) { const exit = new Promise(resolve => server.once('exit', resolve)); server.kill(); await exit } }
   try {
     await start()
@@ -42,6 +52,8 @@ test('online admin authentication, validation, persistence and conflict protecti
     assert.match(result.setCookie, /SameSite=Strict/i)
     assert.equal((await request('search&q=3400')).status, 401)
     assert.equal((await request('save', { code: '3400' })).status, 401)
+    assert.equal((await request('create', { code: '5000' })).status, 401)
+    assert.equal((await upload(png)).status, 401)
     assert.equal((await request('setup', { username: 'admin', password: 'test-password-123', setupCode: token }, { 'X-CSRF-Token': '' })).status, 403)
     assert.equal((await request('setup', { username: 'admin', password: 'test-password-123', setupCode: token }, { Origin: 'https://untrusted.example' })).status, 403)
     result = await request('setup', { username: 'admin', password: 'test-password-123', setupCode: token })
@@ -84,6 +96,36 @@ test('online admin authentication, validation, persistence and conflict protecti
     publicData = await (await fetch(base + '/api/catalog.php')).json()
     assert.deepEqual(publicData.visibleCodes, [3401])
     assert.equal(publicData.overrides['3400'], undefined)
+    assert.equal((await upload(png, { 'X-CSRF-Token': '' })).status, 403)
+    assert.equal((await upload(Buffer.from('<?php echo 1; ?>'))).status, 400)
+    assert.equal((await upload(Buffer.alloc(6 * 1024 * 1024 + 1))).status, 400)
+    const imageUpload = await upload(Buffer.concat([png, Buffer.from('<?php echo "unsafe trailing bytes"; ?>')]))
+    assert.equal(imageUpload.status, 200)
+    assert.match(imageUpload.data.image, /^\/products\/uploads\/[a-f0-9]{32}\.webp$/)
+    const storedImage = await readFile(path.join(uploadDirectory, path.basename(imageUpload.data.image)))
+    assert.equal(storedImage.subarray(8, 12).toString(), 'WEBP')
+    assert.equal(storedImage.includes(Buffer.from('<?php')), false)
+    const createBody = { code: '5000', name: 'Sản phẩm mới từ admin', category: 'nu', tags: ['mới'], price: 65000, description: 'Mô tả sản phẩm mới', image: imageUpload.data.image, visible: true }
+    assert.equal((await request('create', { ...createBody, code: '3400' })).status, 409)
+    assert.equal((await request('create', { ...createBody, code: '0' })).status, 400)
+    assert.equal((await request('create', { ...createBody, image: 'https://untrusted.example/evil.webp' })).status, 400)
+    result = await request('create', createBody)
+    assert.equal(result.status, 201)
+    assert.equal(result.data.product.visible, true)
+    assert.equal(result.data.product.name, createBody.name)
+    assert.equal((await request('create', { ...createBody, name: 'Không được ghi đè' })).status, 409)
+    assert.equal((await request('create', { ...createBody, code: '5001', visible: false })).status, 201)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.ok(publicData.visibleCodes.includes(5000))
+    assert.equal(publicData.visibleCodes.includes(5001), false)
+    assert.equal(publicData.customProducts.find(p => p.code === '5000').image, createBody.image)
+    assert.equal(publicData.customProducts.some(p => p.code === '5001'), false)
+    const newProduct = (await request('search&q=5000')).data.results[0]
+    assert.equal((await request('save', { ...newProduct, name: 'Sản phẩm mới đã sửa', price: 99000 })).status, 200)
+    publicData = await (await fetch(base + '/api/catalog.php')).json()
+    assert.equal(publicData.customProducts.find(p => p.code === '5000').name, 'Sản phẩm mới đã sửa')
+    assert.equal(publicData.customProducts.find(p => p.code === '5000').price, 99000)
+    assert.equal((await request('search&q=5000')).data.maxCode, 5001)
     assert.equal((await request('logout', {})).status, 200)
     assert.equal((await request('search&q=3400')).status, 401)
     await stop(); await start(); cookie = ''; csrf = ''
@@ -92,7 +134,9 @@ test('online admin authentication, validation, persistence and conflict protecti
     const persisted = (await request('search&q=3400')).data.results[0]
     assert.equal(persisted.price, 45000)
     assert.equal(persisted.visible, false)
-    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 5)
+    assert.equal(JSON.parse(await readFile(path.join(directory, 'overrides.json'), 'utf8')).history.length, 6)
+    assert.equal((await request('search&q=5000')).data.results[0].price, 99000)
+    assert.equal(Object.keys(JSON.parse(await readFile(path.join(directory, 'custom-products.json'), 'utf8')).products).length, 2)
     await request('logout', {})
     for (let i = 0; i < 5; i++) assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 401)
     assert.equal((await request('login', { username: 'admin', password: 'wrong-password' })).status, 429)

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Save, Search } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Plus, Save, Search } from 'lucide-react'
 import { categories, categoryLabel, type Category } from '../data/products'
 import AdminAccess from './AdminAccess'
+import AddProductForm from './AddProductForm'
 
 interface AdminResult {
   id: string
@@ -16,13 +17,14 @@ interface AdminResult {
 }
 
 const BLOCK_SIZE = 100
-const MAX_CODE = 4999
-const BLOCKS = Array.from({ length: Math.ceil(MAX_CODE / BLOCK_SIZE) }, (_, i) => i * BLOCK_SIZE)
 
 export default function AdminPage() {
   const isDev = import.meta.env.DEV
   const [auth, setAuth] = useState({ ready: isDev, authenticated: isDev, setupRequired: false, csrf: '', username: '' })
   const [authError, setAuthError] = useState('')
+  const [addingProduct, setAddingProduct] = useState(false)
+  const [maxCode, setMaxCode] = useState(4999)
+  const blocks = Array.from({ length: Math.ceil((maxCode + 1) / BLOCK_SIZE) }, (_, i) => i * BLOCK_SIZE)
   const apiUrl = (action: string) => isDev ? '/api/admin/' + action : '/api/admin.php?action=' + action
   useEffect(() => {
     if (isDev) return
@@ -67,6 +69,7 @@ export default function AdminPage() {
         const data = await res.json()
         if (!res.ok || !data.ok) throw new Error(data.error || 'Không tìm được sản phẩm.')
         setResults(data.results ?? [])
+        if (Number.isInteger(data.maxCode)) setMaxCode(Math.max(4999, data.maxCode))
       } catch {
         setResults([])
       } finally {
@@ -154,6 +157,13 @@ export default function AdminPage() {
         <AdminAccess setupRequired={auth.setupRequired} csrf={auth.csrf} onAuthenticated={(csrf, username) => { setAuth({ ready: true, authenticated: true, setupRequired: false, csrf, username }); setAuthError('') }} />
       ) : (
       <div className="mx-auto max-w-4xl px-4 py-6">
+        <div className="mb-4 flex justify-end">
+          <button type="button" onClick={() => setAddingProduct(true)} className="btn-primary"><Plus className="h-4 w-4" />Thêm sản phẩm</button>
+        </div>
+        {addingProduct && <AddProductForm csrf={auth.csrf} suggestedCode={maxCode + 1} isLocal={isDev} onClose={() => setAddingProduct(false)} onCreated={product => {
+          setAddingProduct(false); setRangeStart(null); setFilterCategory('all'); setQuery(product.code)
+          setMaxCode(current => Math.max(current, Number(product.code))); selectProduct(product); setSaving('saved')
+        }} />}
         <label className="relative block">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
           <input
@@ -198,7 +208,7 @@ export default function AdminPage() {
         <div className="mt-3">
           <span className="mb-1.5 block text-xs font-semibold text-slate-400">Duyệt theo nhóm mã:</span>
           <div className="flex flex-wrap gap-1.5">
-            {BLOCKS.map((start) => (
+            {blocks.map((start) => (
               <button
                 key={start}
                 type="button"
