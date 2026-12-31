@@ -129,10 +129,17 @@ export default function ProductImageEditor({ image, images = [], originalImage, 
         <button type="button" disabled={disabled || uploading || pictures.length >= MAX_IMAGES} onClick={() => input.current?.click()} className="flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20 disabled:opacity-50">{uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{uploading ? progress : 'Tải thêm ảnh'}</button>
         {changed && !uploading && <button type="button" disabled={disabled} onClick={() => { onChange(originalImage || original[0] || '', original); setError('') }} className="rounded-xl px-3 py-2 text-xs text-slate-300 hover:bg-white/5">Hủy thay đổi bộ ảnh</button>}
       </div>
-      <p className="text-xs text-slate-400">Kéo biểu tượng cạnh số thứ tự để sắp xếp ảnh, hoặc dùng nút mũi tên. Thứ tự ảnh không làm đổi ảnh đại diện. Bấm lưu sản phẩm để áp dụng.</p>
       <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
-      <p className="text-xs text-slate-400">Chọn nhiều ảnh cùng lúc. JPG/PNG/WebP, tối đa 6 MB mỗi ảnh. Chọn ảnh đại diện rồi lưu sản phẩm để áp dụng.</p>
-      <p className="text-xs text-slate-500">Gỡ ảnh chỉ loại khỏi bộ ảnh; file ảnh cũ vẫn được giữ trên máy chủ.</p>
+      <details className="text-xs text-slate-400">
+        <summary className="w-fit cursor-pointer rounded py-1 font-medium text-slate-300 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-400">
+          Hướng dẫn bộ ảnh
+        </summary>
+        <div className="mt-2 space-y-2">
+          <p>Kéo biểu tượng cạnh số thứ tự để sắp xếp ảnh, hoặc dùng nút mũi tên. Thứ tự ảnh không làm đổi ảnh đại diện. Bấm lưu sản phẩm để áp dụng.</p>
+          <p>Chọn nhiều ảnh cùng lúc. JPG/PNG/WebP, tối đa 6 MB mỗi ảnh. Chọn ảnh đại diện rồi lưu sản phẩm để áp dụng.</p>
+          <p>Gỡ ảnh chỉ loại khỏi bộ ảnh; file ảnh cũ vẫn được giữ trên máy chủ.</p>
+        </div>
+      </details>
       {!pictures.length && <p className="text-xs text-brand-300">Cần ít nhất một ảnh trước khi lưu sản phẩm.</p>}
       {error && <p role="alert" className="text-sm text-brand-300">{error}</p>}
     </div>
