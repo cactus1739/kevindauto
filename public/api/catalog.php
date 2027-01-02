@@ -6,7 +6,13 @@ try {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') admin_reply(['ok' => false], 405);
     if (($_GET['section'] ?? '') === 'hero') {
         $hero = admin_json('hero-slides');
-        admin_reply(['ok' => true, 'version' => $hero['version'] ?? 0, 'images' => (object)($hero['images'] ?? [])]);
+        admin_reply([
+            'ok' => true,
+            'version' => $hero['version'] ?? 0,
+            'images' => (object)($hero['images'] ?? []),
+            'titles' => (object)($hero['titles'] ?? []),
+            'removed' => $hero['removed'] ?? [],
+        ]);
     }
     $catalog = admin_catalog();
     $store = admin_json('overrides');

@@ -43,23 +43,35 @@ try {
     if ($action === 'upload') { require __DIR__ . '/admin-media.php'; admin_upload_image(); }
     if ($action === 'hero') {
         $body = admin_check_post();
-        require __DIR__ . '/admin-media.php';
         $image = $body['image'] ?? null;
         $id = $body['id'] ?? null;
         $version = $body['version'] ?? null;
+        $title = is_string($body['title'] ?? null) ? trim($body['title']) : null;
+        $remove = $body['remove'] ?? null;
+        $changes = array_intersect_key($body, array_flip(['image', 'title', 'remove']));
         if (!is_string($id) || !preg_match('/^(b[1-8]|s-[a-f0-9]{32})$/D', $id) || !is_int($version)
-            || !is_string($image) || !admin_gallery_selection(['image' => $image, 'images' => [$image]])) {
-            admin_reply(['ok' => false, 'error' => 'Ảnh trình chiếu không hợp lệ.'], 400);
+            || count($changes) !== 1
+            || (array_key_exists('title', $changes) && ($title === null || !preg_match('/^.{1,120}$/usD', $title)))
+            || (array_key_exists('remove', $changes) && $remove !== true)) {
+            admin_reply(['ok' => false, 'error' => 'Thay đổi ảnh trình chiếu không hợp lệ.'], 400);
         }
-        $hero = admin_update('hero-slides', static function (array $hero) use ($id, $image, $version): array {
+        if (array_key_exists('image', $changes)) {
+            require __DIR__ . '/admin-media.php';
+            if (!is_string($image) || !admin_gallery_selection(['image' => $image, 'images' => [$image]])) {
+                admin_reply(['ok' => false, 'error' => 'Ảnh trình chiếu không hợp lệ.'], 400);
+            }
+        }
+        $hero = admin_update('hero-slides', static function (array $hero) use ($id, $image, $version, $title, $remove): array {
             if ($version !== ($hero['version'] ?? 0)) {
                 admin_reply(['ok' => false, 'error' => 'Ảnh trang chủ đã được cập nhật. Hãy tải lại danh sách rồi chọn ảnh.'], 409);
             }
-            $hero['images'][$id] = $image;
+            if ($image !== null) $hero['images'][$id] = $image;
+            if ($title !== null) $hero['titles'][$id] = $title;
+            if ($remove === true && !in_array($id, $hero['removed'] ?? [], true)) $hero['removed'][] = $id;
             $hero['version'] = $version + 1;
             return $hero;
         });
-        admin_reply(['ok' => true] + $hero);
+        admin_reply(['ok' => true, 'images' => (object)($hero['images'] ?? [])] + $hero);
     }
     $catalog = admin_catalog();
     if ($action === 'create') { $body = admin_check_post(); require __DIR__ . '/admin-media.php'; admin_create_product($catalog, $body); }

@@ -145,7 +145,7 @@ export default function AdminPage() {
   return (
     <main className="min-h-screen bg-ink-950 text-white">
       <header className="sticky top-0 z-10 border-b border-white/10 bg-ink-950/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
+        <div className="mx-auto flex max-w-[108rem] items-center gap-3 px-4 py-4 sm:px-6 lg:px-8">
           <a
             href="/"
             className="grid h-10 w-10 place-items-center rounded-full bg-white/5 hover:bg-white/10"
@@ -167,220 +167,229 @@ export default function AdminPage() {
       {!auth.ready ? <p className="p-8 text-center text-slate-400">Đang kết nối…</p> : !auth.authenticated ? (
         <AdminAccess setupRequired={auth.setupRequired} csrf={auth.csrf} onAuthenticated={(csrf, username) => { setAuth({ ready: true, authenticated: true, setupRequired: false, csrf, username }); setAuthError('') }} />
       ) : (
-      <div className="mx-auto max-w-4xl px-4 py-6">
-        <HeroImageAdmin csrf={auth.csrf} />
-        <div className="mb-4 flex justify-end">
-          <button type="button" onClick={() => setAddingProduct(true)} className="btn-primary"><Plus className="h-4 w-4" />Thêm sản phẩm</button>
+      <div className="mx-auto max-w-[108rem] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mb-4 flex flex-col items-start justify-between gap-x-4 sm:flex-row">
+          <div className="w-full min-w-0 max-w-4xl">
+            <HeroImageAdmin csrf={auth.csrf} />
+          </div>
+          <button type="button" onClick={() => setAddingProduct(true)} className="btn-primary shrink-0"><Plus className="h-4 w-4" />Thêm sản phẩm</button>
         </div>
         {addingProduct && <AddProductForm csrf={auth.csrf} suggestedCode={maxCode + 1} isLocal={isDev} onClose={() => setAddingProduct(false)} onCreated={product => {
           setAddingProduct(false); setRangeStart(null); setFilterCategory('all'); setQuery(product.code)
           setMaxCode(current => Math.max(current, Number(product.code))); selectProduct(product); setSaving('saved')
         }} />}
-        <label className="relative block">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-          <input
-            autoFocus
-            value={query}
-            onChange={(e) => {
-              setRangeStart(null)
-              setQuery(e.target.value)
-            }}
-            placeholder="Tìm theo mã hoặc tên sản phẩm..."
-            className="h-12 w-full rounded-2xl border border-white/10 bg-white/5 pl-12 pr-4 text-sm font-medium outline-none focus:border-brand-400"
-          />
-        </label>
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(16rem,0.78fr)_minmax(0,3.15fr)]">
+          <aside aria-label="Tìm kiếm và lọc sản phẩm" className="min-w-0 rounded-2xl border border-white/10 p-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <input
+                autoFocus
+                aria-label="Tìm theo mã hoặc tên sản phẩm"
+                value={query}
+                onChange={(e) => {
+                  setRangeStart(null)
+                  setQuery(e.target.value)
+                }}
+                placeholder="Tìm theo mã hoặc tên sản phẩm..."
+                className="h-12 w-full rounded-2xl border border-white/10 bg-white/5 pl-12 pr-4 text-sm font-medium outline-none focus:border-brand-400"
+              />
+            </label>
 
-        <div className="mt-3">
-          <span className="mb-1.5 block text-xs font-semibold text-slate-400">Lọc theo danh mục:</span>
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFilterCategory('all')}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                filterCategory === 'all' ? 'bg-brand-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
-              }`}
-            >
-              Tất cả
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => setFilterCategory(c.id)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                  filterCategory === c.id ? 'bg-brand-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
-                }`}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-3">
-          <span className="mb-1.5 block text-xs font-semibold text-slate-400">Duyệt theo nhóm mã:</span>
-          <div className="flex flex-wrap gap-1.5">
-            {blocks.map((start) => (
-              <button
-                key={start}
-                type="button"
-                onClick={() => selectBlock(start)}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold tabular transition ${
-                  rangeStart === start ? 'bg-brand-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
-                }`}
-              >
-                {String(start).padStart(4, '0')}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {rangeStart !== null && (
-          <div className="mt-2 flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => selectBlock(Math.max(0, rangeStart - BLOCK_SIZE))}
-              disabled={rangeStart === 0}
-              className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white disabled:opacity-30"
-            >
-              <ChevronLeft className="h-4 w-4" /> Nhóm trước
-            </button>
-            <span className="text-xs text-slate-500">
-              Đang xem {String(rangeStart).padStart(4, '0')} - {String(rangeStart + BLOCK_SIZE - 1).padStart(4, '0')}
-            </span>
-            <button
-              type="button"
-              onClick={() => selectBlock(rangeStart + BLOCK_SIZE)}
-              className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white"
-            >
-              Nhóm sau <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div className="max-h-[65vh] overflow-y-auto rounded-2xl border border-white/10">
-            {loading && <p className="p-4 text-sm text-slate-400">Đang tìm...</p>}
-            {!loading && results.length === 0 && (
-              <p className="p-4 text-sm text-slate-400">Gõ mã/tên hoặc chọn 1 nhóm mã bên trên để bắt đầu.</p>
-            )}
-            <ul>
-              {results.map((r) => (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    onClick={() => selectProduct(r)}
-                    className={`flex w-full items-center gap-3 border-b border-white/5 px-4 py-3 text-left transition hover:bg-white/5 ${
-                      selected?.id === r.id ? 'bg-brand-500/10' : ''
-                    }`}
-                  >
-                    <span className="h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-white/10">
-                      {r.image && <img src={r.image} alt="" className="h-full w-full object-cover" />}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold">{r.name}</span>
-                      <span className="block text-xs text-slate-400">
-                        #{r.code} · {categoryLabel[r.category]} · {r.visible ? 'Đang hiện' : 'Đang ẩn'}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 p-5">
-            {!selected ? (
-              <p className="text-sm text-slate-400">Chọn 1 sản phẩm bên trái để sửa.</p>
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div>
-                  <ProductImageEditor key={selected.id} image={editImage || undefined} images={editImages} originalImage={selected.image} originalImages={selected.images} csrf={auth.csrf} isLocal={isDev} disabled={saving === 'saving'} onUploadingChange={setImageUploading} onChange={(image, images) => { setEditImage(image); setEditImages(images); setSaving('idle') }} />
-                  <p className="mt-2 text-center text-xs text-slate-400">Mã {selected.code}</p>
-                </div>
-
-                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <p className="mb-2 text-xs font-semibold text-slate-300">Hiển thị trên website</p>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={editVisible}
-                    aria-label="Hiển thị trên website"
-                    onClick={() => { setEditVisible(value => !value); setSaving('idle') }}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold transition ${editVisible ? 'bg-cyan2-400/15 text-cyan2-400' : 'bg-white/10 text-slate-300'}`}
-                  >
-                    <span>{editVisible ? 'Đang hiện trên website' : 'Đang ẩn trên website'}</span>
-                    <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${editVisible ? 'bg-cyan2-400' : 'bg-slate-600'}`}>
-                      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editVisible ? 'left-5' : 'left-0.5'}`} />
-                    </span>
-                  </button>
-                  <p className="mt-2 text-xs text-slate-400">Trạng thái được áp dụng khi bấm Lưu thay đổi. Sản phẩm ẩn vẫn còn trong trang quản trị.</p>
-                </div>
-
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-slate-300">Tên sản phẩm</span>
-                  <input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-slate-300">Danh mục</span>
-                  <select
-                    value={editCategory}
-                    onChange={(e) => setEditCategory(e.target.value as Category)}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id} className="bg-ink-900">
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-slate-300">
-                    Tag (cách nhau bằng dấu phẩy)
-                  </span>
-                  <input
-                    value={editTags}
-                    onChange={(e) => setEditTags(e.target.value)}
-                    placeholder="vd: nữ, streetwear, cô gái đội mũ"
-                    className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
-                  />
-                </label>
-
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-semibold text-slate-300">Giá (₫)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={editPrice}
-                    onChange={(e) => setEditPrice(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
-                  />
-                </label>
-
+            <div className="mt-3">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-400">Lọc theo danh mục:</span>
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={save}
-                  disabled={saving === 'saving' || imageUploading || !editName.trim() || !editImage || !editImages.length}
-                  className="btn-primary justify-center disabled:opacity-60"
+                  onClick={() => setFilterCategory('all')}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    filterCategory === 'all' ? 'bg-brand-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
                 >
-                  {saving === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  Lưu thay đổi
+                  Tất cả
                 </button>
+                {categories.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setFilterCategory(c.id)}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                      filterCategory === c.id ? 'bg-brand-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                {saving === 'saved' && (
-                  <p className="text-sm text-cyan2-400">{isDev ? 'Đã lưu vào dữ liệu local.' : 'Đã lưu lên website. Khách xem trang sẽ nhận dữ liệu mới khi tải lại.'}</p>
-                )}
-                {saving === 'error' && <p className="text-sm text-brand-300">Lỗi: {errorMsg}</p>}
+            <div className="mt-3">
+              <span className="mb-1.5 block text-xs font-semibold text-slate-400">Duyệt theo nhóm mã:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {blocks.map((start) => (
+                  <button
+                    key={start}
+                    type="button"
+                    onClick={() => selectBlock(start)}
+                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold tabular transition ${
+                      rangeStart === start ? 'bg-brand-500 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                    }`}
+                  >
+                    {String(start).padStart(4, '0')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {rangeStart !== null && (
+              <div className="mt-2 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => selectBlock(Math.max(0, rangeStart - BLOCK_SIZE))}
+                  disabled={rangeStart === 0}
+                  className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white disabled:opacity-30"
+                >
+                  <ChevronLeft className="h-4 w-4" /> Nhóm trước
+                </button>
+                <span className="text-xs text-slate-500">
+                  Đang xem {String(rangeStart).padStart(4, '0')} - {String(rangeStart + BLOCK_SIZE - 1).padStart(4, '0')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => selectBlock(rangeStart + BLOCK_SIZE)}
+                  className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white"
+                >
+                  Nhóm sau <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
             )}
+          </aside>
+
+          <div className="grid min-w-0 grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)]">
+            <section aria-label="Danh sách sản phẩm" className="max-h-[48dvh] min-w-0 overflow-y-auto rounded-2xl border border-white/10 md:sticky md:top-24 md:max-h-[calc(100dvh-7rem)]">
+              {loading && <p className="p-4 text-sm text-slate-400">Đang tìm...</p>}
+              {!loading && results.length === 0 && (
+                <p className="p-4 text-sm text-slate-400">Tìm theo mã hoặc tên, hoặc chọn một nhóm mã để xem sản phẩm.</p>
+              )}
+              <ul>
+                {results.map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      onClick={() => selectProduct(r)}
+                      className={`flex w-full items-center gap-3 border-b border-white/5 px-4 py-3 text-left transition hover:bg-white/5 ${
+                        selected?.id === r.id ? 'bg-brand-500/10' : ''
+                      }`}
+                    >
+                      <span className="h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-white/10">
+                        {r.image && <img src={r.image} alt="" className="h-full w-full object-cover" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{r.name}</span>
+                        <span className="block text-xs text-slate-400">
+                          #{r.code} · {categoryLabel[r.category]} · {r.visible ? 'Đang hiện' : 'Đang ẩn'}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section aria-label="Chỉnh sửa sản phẩm" className="min-w-0 rounded-2xl border border-white/10 p-4 sm:p-5">
+              {!selected ? (
+                <p className="text-sm text-slate-400">Chọn một sản phẩm trong danh sách để chỉnh sửa.</p>
+              ) : (
+                <div className="grid gap-4 2xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] 2xl:items-start">
+                  <div className="min-w-0">
+                    <ProductImageEditor key={selected.id} image={editImage || undefined} images={editImages} originalImage={selected.image} originalImages={selected.images} csrf={auth.csrf} isLocal={isDev} disabled={saving === 'saving'} onUploadingChange={setImageUploading} onChange={(image, images) => { setEditImage(image); setEditImages(images); setSaving('idle') }} />
+                    <p className="mt-2 text-center text-xs text-slate-400">Mã {selected.code}</p>
+                  </div>
+
+                  <div className="flex min-w-0 flex-col gap-4">
+                    <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                      <p className="mb-2 text-xs font-semibold text-slate-300">Hiển thị trên website</p>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={editVisible}
+                        aria-label="Hiển thị trên website"
+                        onClick={() => { setEditVisible(value => !value); setSaving('idle') }}
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold transition ${editVisible ? 'bg-cyan2-400/15 text-cyan2-400' : 'bg-white/10 text-slate-300'}`}
+                      >
+                        <span>{editVisible ? 'Đang hiện trên website' : 'Đang ẩn trên website'}</span>
+                        <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${editVisible ? 'bg-cyan2-400' : 'bg-slate-600'}`}>
+                          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${editVisible ? 'left-5' : 'left-0.5'}`} />
+                        </span>
+                      </button>
+                      <p className="mt-2 text-xs text-slate-400">Trạng thái được áp dụng khi bấm Lưu thay đổi. Sản phẩm ẩn vẫn còn trong trang quản trị.</p>
+                    </div>
+
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-300">Tên sản phẩm</span>
+                      <input
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-300">Danh mục</span>
+                      <select
+                        value={editCategory}
+                        onChange={(e) => setEditCategory(e.target.value as Category)}
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
+                      >
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id} className="bg-ink-900">
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-300">
+                        Tag (cách nhau bằng dấu phẩy)
+                      </span>
+                      <input
+                        value={editTags}
+                        onChange={(e) => setEditTags(e.target.value)}
+                        placeholder="vd: nữ, streetwear, cô gái đội mũ"
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
+                      />
+                    </label>
+
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-300">Giá (₫)</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={1000}
+                        value={editPrice}
+                        onChange={(e) => setEditPrice(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm outline-none focus:border-brand-400"
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={save}
+                      disabled={saving === 'saving' || imageUploading || !editName.trim() || !editImage || !editImages.length}
+                      className="btn-primary justify-center disabled:opacity-60"
+                    >
+                      {saving === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                      Lưu thay đổi
+                    </button>
+
+                    {saving === 'saved' && (
+                      <p className="text-sm text-cyan2-400">{isDev ? 'Đã lưu vào dữ liệu local.' : 'Đã lưu lên website. Khách xem trang sẽ nhận dữ liệu mới khi tải lại.'}</p>
+                    )}
+                    {saving === 'error' && <p className="text-sm text-brand-300">Lỗi: {errorMsg}</p>}
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
         </div>
       </div>

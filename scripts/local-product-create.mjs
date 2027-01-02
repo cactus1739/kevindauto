@@ -26,11 +26,15 @@ export async function localHeroImages(req, res) {
   let data
   try { data = JSON.parse((await body(req, 2048)).toString('utf8')) }
   catch { reply(res, { ok: false, error: 'Dữ liệu ảnh không hợp lệ.' }, 400); return }
-  const { id, image, version } = data ?? {}
+  const { id, image, version, title, remove } = data ?? {}
+  const changes = [image, title, remove].filter(value => value !== undefined)
   if (typeof id !== 'string' || !/^(b[1-8]|s-[a-f0-9]{32})$/.test(id)
-    || !Number.isInteger(version) || typeof image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(image)
-    || !fs.existsSync(path.join('public/products/uploads', path.basename(image)))) {
-    reply(res, { ok: false, error: 'Ảnh trình chiếu không hợp lệ.' }, 400)
+    || !Number.isInteger(version) || changes.length !== 1
+    || (image !== undefined && (typeof image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(image)
+      || !fs.existsSync(path.join('public/products/uploads', path.basename(image)))))
+    || (title !== undefined && (typeof title !== 'string' || !title.trim() || [...title.trim()].length > 120))
+    || (remove !== undefined && remove !== true)) {
+    reply(res, { ok: false, error: 'Thay đổi ảnh trình chiếu không hợp lệ.' }, 400)
     return
   }
   const current = JSON.parse(fs.readFileSync(configuration, 'utf8'))
@@ -38,7 +42,10 @@ export async function localHeroImages(req, res) {
     reply(res, { ok: false, error: 'Ảnh trang chủ đã được cập nhật. Hãy tải lại danh sách rồi chọn ảnh.' }, 409)
     return
   }
-  const next = { version: version + 1, images: { ...current.images, [id]: image } }
+  const next = { ...current, version: version + 1 }
+  if (image !== undefined) next.images = { ...current.images, [id]: image }
+  if (title !== undefined) next.titles = { ...current.titles, [id]: title.trim() }
+  if (remove) next.removed = [...new Set([...(current.removed ?? []), id])]
   const staged = configuration + '.tmp'
   fs.writeFileSync(staged, JSON.stringify(next, null, 2) + '\n')
   fs.renameSync(staged, configuration)

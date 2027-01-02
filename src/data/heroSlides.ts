@@ -3,6 +3,8 @@ import savedEdits from './heroSlideEdits.json'
 export interface HeroEdits {
   version: number
   images: Record<string, string>
+  titles?: Record<string, string>
+  removed?: string[]
 }
 
 interface HeroSlide {
@@ -35,6 +37,10 @@ export function newHeroSlideId(image: string) {
 
 export function getHeroSlides(edits: HeroEdits): HeroSlide[] {
   const images = import.meta.env.DEV ? edits.images : { ...builtInHeroEdits.images, ...edits.images }
+  const titles = import.meta.env.DEV ? edits.titles : { ...builtInHeroEdits.titles, ...edits.titles }
+  const removed = new Set(import.meta.env.DEV ? edits.removed : [
+    ...(builtInHeroEdits.removed ?? []), ...(edits.removed ?? []),
+  ])
   const slides = defaultSlides.map(slide => ({
     ...slide,
     image: uploadedImage.test(images[slide.id]) ? images[slide.id] : slide.image,
@@ -44,7 +50,10 @@ export function getHeroSlides(edits: HeroEdits): HeroSlide[] {
       slides.push({ id, image, label: 'Bộ sưu tập', title: 'Ảnh nổi bật' })
     }
   }
-  return slides
+  return slides.filter(slide => !removed.has(slide.id)).map(slide => ({
+    ...slide,
+    title: titles?.[slide.id] ?? slide.title,
+  }))
 }
 
 export async function loadHeroEdits(signal?: AbortSignal): Promise<HeroEdits> {

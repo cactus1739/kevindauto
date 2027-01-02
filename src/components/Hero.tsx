@@ -15,7 +15,11 @@ export default function Hero() {
 
   useEffect(() => {
     const request = new AbortController()
-    void loadHeroEdits(request.signal).then(edits => setSlides(getHeroSlides(edits))).catch(() => {})
+    void loadHeroEdits(request.signal).then(edits => {
+      const next = getHeroSlides(edits)
+      setSlides(next)
+      setIndex(current => current < next.length ? current : 0)
+    }).catch(() => {})
     return () => request.abort()
   }, [])
 
@@ -115,7 +119,7 @@ export default function Hero() {
         </div>
 
         {/* Cột banner slide */}
-        <div className="relative min-w-0">
+        {current && <div className="relative min-w-0">
           <motion.div
             initial={{ opacity: 0, scale: 0.92, y: 28 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -168,7 +172,7 @@ export default function Hero() {
               <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-ink-900/60 p-4">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-300">{current.label}</p>
-                  <p className="truncate font-semibold text-white">{current.title}</p>
+                  <p className="line-clamp-2 break-words font-semibold text-white">{current.title}</p>
                 </div>
                 <div className="flex max-w-[45%] shrink-0 flex-wrap justify-end gap-1.5">
                   {slides.map((s, i) => (
@@ -219,7 +223,7 @@ export default function Hero() {
             {/* Glow nền sau card */}
             <div className="absolute inset-0 -z-10 mx-auto h-3/4 w-3/4 translate-y-10 rounded-full bg-brand-500/20 blur-[80px]" />
           </motion.div>
-        </div>
+        </div>}
       </div>
     </section>
   )
