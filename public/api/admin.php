@@ -41,6 +41,26 @@ try {
     admin_require_login();
     if ($action === 'logout') { admin_check_post(); $_SESSION = []; session_regenerate_id(true); $_SESSION['csrf'] = bin2hex(random_bytes(32)); admin_reply(['ok' => true, 'csrf' => $_SESSION['csrf']]); }
     if ($action === 'upload') { require __DIR__ . '/admin-media.php'; admin_upload_image(); }
+    if ($action === 'hero') {
+        $body = admin_check_post();
+        require __DIR__ . '/admin-media.php';
+        $image = $body['image'] ?? null;
+        $id = $body['id'] ?? null;
+        $version = $body['version'] ?? null;
+        if (!is_string($id) || !preg_match('/^(b[1-8]|s-[a-f0-9]{32})$/D', $id) || !is_int($version)
+            || !is_string($image) || !admin_gallery_selection(['image' => $image, 'images' => [$image]])) {
+            admin_reply(['ok' => false, 'error' => 'Ảnh trình chiếu không hợp lệ.'], 400);
+        }
+        $hero = admin_update('hero-slides', static function (array $hero) use ($id, $image, $version): array {
+            if ($version !== ($hero['version'] ?? 0)) {
+                admin_reply(['ok' => false, 'error' => 'Ảnh trang chủ đã được cập nhật. Hãy tải lại danh sách rồi chọn ảnh.'], 409);
+            }
+            $hero['images'][$id] = $image;
+            $hero['version'] = $version + 1;
+            return $hero;
+        });
+        admin_reply(['ok' => true] + $hero);
+    }
     $catalog = admin_catalog();
     if ($action === 'create') { $body = admin_check_post(); require __DIR__ . '/admin-media.php'; admin_create_product($catalog, $body); }
     if ($action === 'search' && $_SERVER['REQUEST_METHOD'] === 'GET') {

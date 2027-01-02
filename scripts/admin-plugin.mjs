@@ -3,7 +3,7 @@
 // trong bản build production (kevindauto.com là hosting tĩnh, không có backend để ghi dữ liệu).
 import fs from 'node:fs'
 import { productGallery } from './product-gallery.mjs'
-import { localProductCreate } from './local-product-create.mjs'
+import { localHeroImages, localProductCreate } from './local-product-create.mjs'
 import path from 'node:path'
 
 const root = process.cwd()
@@ -69,6 +69,7 @@ export default function adminPlugin() {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
 
         try {
+          if (req.url === '/api/admin/hero') { await localHeroImages(req, res); return }
           if (req.url === '/api/admin/upload' || req.url === '/api/admin/create') { await localProductCreate(req, res, server); return }
           if (req.url.startsWith('/api/admin/search') && req.method === 'GET') {
             const url = new URL(req.url, 'http://localhost')

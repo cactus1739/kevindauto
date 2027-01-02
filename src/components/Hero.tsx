@@ -2,27 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Star, ShieldCheck, Truck, Sparkles, ArrowRight, ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { site } from '../data/site'
+import { builtInHeroEdits, getHeroSlides, loadHeroEdits } from '../data/heroSlides'
 import NewYearBanner from './NewYearBanner'
-
-// Ảnh banner riêng, KHÔNG lấy từ ảnh sản phẩm — đặt file vào public/banners/,
-// kích thước & tỷ lệ chuẩn: xem ghi chú cuối file.
-interface BannerSlide {
-  id: string
-  image: string
-  label: string
-  title: string
-}
-
-const slides: BannerSlide[] = [
-  { id: 'b1', image: '/banners/slide-1.webp', label: 'Phong cách', title: 'Lịch lãm với blazer xanh navy' },
-  { id: 'b2', image: '/banners/slide-2.webp', label: 'Streetwear', title: 'Bụi bặm phong cách oversize' },
-  { id: 'b3', image: '/banners/slide-3.webp', label: 'Cá tính', title: 'Năng động sắc màu đường phố' },
-  { id: 'b4', image: '/banners/slide-4.webp', label: 'Đời thường', title: 'Giản dị mà cuốn hút' },
-  { id: 'b5', image: '/banners/slide-5.webp', label: 'Năng động', title: 'Trẻ trung tràn đầy sức sống' },
-  { id: 'b6', image: '/banners/slide-6.webp', label: 'Cổ điển', title: 'Da nâu phong trần lịch lãm' },
-  { id: 'b7', image: '/banners/slide-7.webp', label: 'Gợi cảm', title: 'Quyến rũ trong từng dáng đứng' },
-  { id: 'b8', image: '/banners/slide-8.webp', label: 'Cá tính', title: 'Graffiti đậm chất nổi loạn' },
-]
 
 const AUTOPLAY_MS = 5000
 
@@ -30,20 +11,26 @@ export default function Hero() {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const dir = useRef(1)
+  const [slides, setSlides] = useState(() => getHeroSlides(builtInHeroEdits))
+
+  useEffect(() => {
+    const request = new AbortController()
+    void loadHeroEdits(request.signal).then(edits => setSlides(getHeroSlides(edits))).catch(() => {})
+    return () => request.abort()
+  }, [])
 
   const go = useCallback((next: number) => {
     dir.current = next > index || (index === slides.length - 1 && next === 0) ? 1 : -1
     setIndex(((next % slides.length) + slides.length) % slides.length)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index])
+  }, [index, slides.length])
 
   useEffect(() => {
     if (paused || slides.length < 2) return
     const t = setInterval(() => go(index + 1), AUTOPLAY_MS)
     return () => clearInterval(t)
-  }, [index, paused, go])
+  }, [index, paused, go, slides.length])
 
-  const current = slides[index]
+  const current = slides[index] ?? slides[0]
 
   return (
     <section id="home" className="relative overflow-hidden pt-28 lg:pt-36">
@@ -183,7 +170,7 @@ export default function Hero() {
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-300">{current.label}</p>
                   <p className="truncate font-semibold text-white">{current.title}</p>
                 </div>
-                <div className="flex shrink-0 gap-1.5">
+                <div className="flex max-w-[45%] shrink-0 flex-wrap justify-end gap-1.5">
                   {slides.map((s, i) => (
                     <button
                       key={s.id}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Plus, Save, Search } from 'lucide-react'
 import { categories, categoryLabel, type Category } from '../data/products'
 import AdminAccess from './AdminAccess'
+import HeroImageAdmin from './HeroImageAdmin'
 import AddProductForm from './AddProductForm'
 import ProductImageEditor from './ProductImageEditor'
 
@@ -167,6 +168,7 @@ export default function AdminPage() {
         <AdminAccess setupRequired={auth.setupRequired} csrf={auth.csrf} onAuthenticated={(csrf, username) => { setAuth({ ready: true, authenticated: true, setupRequired: false, csrf, username }); setAuthError('') }} />
       ) : (
       <div className="mx-auto max-w-4xl px-4 py-6">
+        <HeroImageAdmin csrf={auth.csrf} />
         <div className="mb-4 flex justify-end">
           <button type="button" onClick={() => setAddingProduct(true)} className="btn-primary"><Plus className="h-4 w-4" />Thêm sản phẩm</button>
         </div>

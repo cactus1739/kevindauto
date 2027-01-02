@@ -5,12 +5,46 @@ import { randomBytes } from 'node:crypto'
 import sharp from 'sharp'
 
 const maxBytes = 7 * 1024 * 1024
-async function body(req) {
+async function body(req, limit = maxBytes) {
   const chunks = []; let size = 0
-  for await (const chunk of req) { size += chunk.length; if (size > maxBytes) throw new Error('Dữ liệu quá lớn.'); chunks.push(chunk) }
+  for await (const chunk of req) { size += chunk.length; if (size > limit) throw new Error('Dữ liệu quá lớn.'); chunks.push(chunk) }
   return Buffer.concat(chunks)
 }
 function reply(res, value, status = 200) { res.statusCode = status; res.end(JSON.stringify(value)) }
+
+export async function localHeroImages(req, res) {
+  const configuration = path.resolve('src/data/heroSlideEdits.json')
+  if (req.method === 'GET') {
+    reply(res, { ok: true, ...JSON.parse(fs.readFileSync(configuration, 'utf8')) })
+    return
+  }
+  if (req.method !== 'POST') { reply(res, { ok: false, error: 'Cần POST.' }, 405); return }
+  if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) {
+    reply(res, { ok: false, error: 'Nguồn yêu cầu không hợp lệ.' }, 403)
+    return
+  }
+  let data
+  try { data = JSON.parse((await body(req, 2048)).toString('utf8')) }
+  catch { reply(res, { ok: false, error: 'Dữ liệu ảnh không hợp lệ.' }, 400); return }
+  const { id, image, version } = data ?? {}
+  if (typeof id !== 'string' || !/^(b[1-8]|s-[a-f0-9]{32})$/.test(id)
+    || !Number.isInteger(version) || typeof image !== 'string' || !/^\/products\/uploads\/[a-f0-9]{32}\.webp$/.test(image)
+    || !fs.existsSync(path.join('public/products/uploads', path.basename(image)))) {
+    reply(res, { ok: false, error: 'Ảnh trình chiếu không hợp lệ.' }, 400)
+    return
+  }
+  const current = JSON.parse(fs.readFileSync(configuration, 'utf8'))
+  if (version !== current.version) {
+    reply(res, { ok: false, error: 'Ảnh trang chủ đã được cập nhật. Hãy tải lại danh sách rồi chọn ảnh.' }, 409)
+    return
+  }
+  const next = { version: version + 1, images: { ...current.images, [id]: image } }
+  const staged = configuration + '.tmp'
+  fs.writeFileSync(staged, JSON.stringify(next, null, 2) + '\n')
+  fs.renameSync(staged, configuration)
+  reply(res, { ok: true, ...next })
+}
+
 export async function localProductCreate(req, res, server) {
   const root = process.cwd()
   const customPath = path.join(root, 'src/data/customProducts.json')
